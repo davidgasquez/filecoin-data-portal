@@ -8,6 +8,7 @@ The Filecoin Data Portal is a minimalistic and functional open data platform to 
 - Functional and idempotent transformations/pipelines with minimal cognitive load
 - Modular, declarative, independent, composable transformations
 - Low abstractions, small kernel, no frameworks, low LOC
+- No code comments, doc comments, unit tests, test-only dependencies
 - Everything as text/code, everything versioned
 - Colocated assets, metadata, tests, and documentation
 - Quick feedback cycles (run assets locally, immediately results, easy to debug)
