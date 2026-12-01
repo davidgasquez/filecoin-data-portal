@@ -972,7 +972,7 @@ const PAYROWS = [
   { k: ["fwss_monitor"], name: "FWSS", sub: "known monitoring wallets", color: COL.warm },
   { k: ["filone"], name: "FIL One Storage", sub: "operator-classified", color: COL.neutral },
   { k: ["storacha"], name: "Storacha", sub: "operator-classified", color: COL.neutral },
-  { k: ["other"], name: "Other operators", sub: "unclassified · may include storage", color: COL.dim },
+  { k: ["other"], name: "Other operators", sub: "FCSS and unclassified rails", color: COL.dim },
 ];
 const sumCols = (src, keys, i) => keys.reduce((a, k) => a + src[k][i], 0);
 function renderDemand() {
@@ -1040,7 +1040,7 @@ function renderPayNotes() {
   const ns = M.nonstable;
   $("#pay-notes").innerHTML = `
     <p><b>two concentration scopes</b>The payer share above uses FWSS settled gross, monitoring excluded, in the same window. The operator share in the run-rate panel uses the annualized snapshot of all eligible rails. Different scope, different denominator.</p>
-    <p><b>other ≠ non-storage</b>Rails are classified by operator address. “Other” operators are simply unclassified; some may well be storage services.</p>
+    <p><b>other includes storage</b>This group includes FCSS rails identified by PoRep Market deal links and rails whose service is unclassified.</p>
     <p><b>tokens</b>USDFC and USDC.axl are tagged stablecoins valued at $1. ${ns.length} non-stablecoin payment event${ns.length === 1 ? "" : "s"} (${ns.map((e) => `rail ${e.rail_id}, ${e.date}`).join("; ")}) carries no USD value and is excluded.</p>`;
 }
 
@@ -1240,8 +1240,8 @@ function renderMethod() {
     <p>${m.monitor_payers.map((a) => `<span class="addr">${a}</span>`).join(" ")}</p>
     <p class="faint">Excluding these does not prove the remaining ${m.snapshot.f_payers} billing payer addresses are organic customers.</p>`;
   $("#m-pay").innerHTML = `<ul>
-    <li>Rails are mapped to roles from <code>main.data_sets</code> (<code>pdp_rail_id</code>, <code>cdn_rail_id</code>, <code>cache_miss_rail_id</code>); ${m.dupe_roles} rails map to more than one role. FWSS rails with no data set mapping are shown as “unmapped”.</li>
-    <li>Services come from the rail operator address: FWSS, FIL One Storage, Storacha, else Other.</li>
+    <li>FWSS rail roles come from <code>main.rails.service_role</code> (PDP, CDN and cache-miss rails emitted at data set creation). FWSS rails with no data set mapping are shown as “unmapped”.</li>
+    <li>Services come from <code>main.rails.service</code>: FWSS, FIL One Storage and Storacha by operator address, FCSS by PoRep Market deal link. FCSS and unclassified rails are shown as Other.</li>
     <li>Tokens: USDFC (18 decimals) and USDC.axl (6 decimals), both tagged stablecoins valued at $1. Run rates include only tagged stablecoins; monitoring wallets are excluded from the eligible total.</li>
     <li>Settled gross includes one-time payments and is before operator commission and network fee.</li>
     <li>Payment days with no events are true zeros: the FEVM log archive is complete for every day since ${m.checkpoint.first_date}.</li></ul>`;

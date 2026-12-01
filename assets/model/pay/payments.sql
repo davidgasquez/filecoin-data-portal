@@ -15,6 +15,9 @@
 -- asset.column = payer | Payer address.
 -- asset.column = payee | Payee address.
 -- asset.column = operator | Operator address.
+-- asset.column = service | Rail service classification.
+-- asset.column = service_role | FWSS rail role (pdp, cdn, cache_miss), if any.
+-- asset.column = porep_market_version | PoRep Market release line (v1 or v2) for FCSS rails, if any.
 -- asset.column = service_fee_recipient | Service fee recipient address.
 -- asset.column = token | ERC20 token address.
 -- asset.column = token_symbol | ERC20 token symbol.
@@ -49,6 +52,9 @@ with payment_events as (
         rails.payer,
         rails.payee,
         rails.operator,
+        rails.service,
+        rails.service_role,
+        rails.porep_market_version,
         rails.service_fee_recipient,
         rails.token,
         rails.token_symbol,
@@ -88,6 +94,9 @@ select
     payer,
     payee,
     operator,
+    service,
+    service_role,
+    porep_market_version,
     service_fee_recipient,
     token,
     token_symbol,

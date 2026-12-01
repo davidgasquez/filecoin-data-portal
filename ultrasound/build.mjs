@@ -17,7 +17,7 @@ export function pack(d) {
       checkpoint: d.checkpoint, ends: d.ends, extracted_at: d.generated_at, monitor_payers: d.monitor_payers,
       providers: d.providers, snapshot: d.snapshot, other_pdp: d.other_pdp, concentration: d.concentration,
       gpv_top_operator: d.gpv_top_operator, solstice: d.solstice, solstice_orch: d.solstice_orch,
-      solstice_admitted: d.solstice_admitted, nonstable: d.payments_nonstable, dupe_roles: d.payment_dupe_roles,
+      solstice_admitted: d.solstice_admitted, nonstable: d.payments_nonstable,
     },
     storage: cols(trim(d.storage, x => x.b > 0 || x.mb > 0), { b: null, mb: null, sets: null, payers: null, msets: null, all_fwss: null }),
     pay: cols(trim(d.payments_daily, hasFlow), Object.fromEntries([...categories, 'fwss_f_onetime', 'broad_onetime'].map(k => [k, 6]))),
@@ -57,7 +57,6 @@ export function validate(d, today = new Date().toISOString().slice(0, 10)) {
   for (const key of ['sc', 'pc']) {
     if (!d.quality[key].some(v => v > 0)) throw new Error(`quality.${key}: no observations`)
   }
-  if (d.meta.dupe_roles !== 0) throw new Error('Rails mapped to multiple payment roles')
   if (!d.meta.solstice.length) throw new Error('Missing Solstice quarter')
   if (d.storage.b.at(-1) !== d.meta.snapshot.f_bytes || d.storage.mb.at(-1) !== d.meta.snapshot.m_bytes) throw new Error('Billing series and snapshot disagree')
   // JSON.stringify silently turns non-finite numbers into null; never deploy that.

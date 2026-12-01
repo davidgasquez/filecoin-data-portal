@@ -58,6 +58,16 @@ SOLSTICE_CONTRACTS = [
     ),
 ]
 
+POREP_REPO = "fidlabs/porep-market"
+POREP_RELEASES = [
+    ("v1", "f54bdb79242decfe0824200e559f51d7bde39968"),
+    ("v2", "3554503c5f20f4af97e39f323e7d50b68f380e44"),
+]
+POREP_CONTRACTS = [
+    ("porep_market", "PoRepMarket"),
+    ("porep_sp_registry", "SPRegistry"),
+]
+
 
 @dataclass(frozen=True, slots=True)
 class GitHubDeploymentContract:
@@ -304,6 +314,38 @@ def resolve_solstice_rows(client: httpx.Client, fetched_at: dt.datetime) -> list
     return rows
 
 
+def resolve_porep_rows(client: httpx.Client, fetched_at: dt.datetime) -> list[dict]:
+    rows: list[dict] = []
+    for version, commit in POREP_RELEASES:
+        base_url = f"https://raw.githubusercontent.com/{POREP_REPO}/{commit}"
+        deployments_url = f"{base_url}/deployments/mainnet/latest.json"
+        deployments = cast(dict[str, object], fetch_json(client, deployments_url))
+        contracts = cast(dict[str, object], deployments.get("contracts", deployments))
+        for contract_name, abi_name in POREP_CONTRACTS:
+            deployment = cast(dict[str, object], contracts[abi_name])
+            abi_url = f"{base_url}/abis/{abi_name}.json"
+            rows.append({
+                "chain_id": MAINNET_CHAIN_ID,
+                "network": MAINNET_NETWORK,
+                "contract_name": f"{contract_name}_{version}",
+                "abi_name": abi_name,
+                "deployment_key": abi_name,
+                "deployment_role": "proxy",
+                "address": normalize_address(str(deployment["proxy"])),
+                "implementation_address": normalize_address(
+                    str(deployment.get("implementation") or deployment["impl"])
+                ),
+                "source_kind": "github_deployments",
+                "source_name": POREP_REPO,
+                "address_source_url": deployments_url,
+                "abi_source_url": abi_url,
+                "abi_json": normalize_abi_json(fetch_json(client, abi_url)),
+                "source_version": commit,
+                "fetched_at": fetched_at,
+            })
+    return rows
+
+
 def registry() -> pl.DataFrame:
     fetched_at = dt.datetime.now(dt.UTC).replace(tzinfo=None)
 
@@ -312,6 +354,7 @@ def registry() -> pl.DataFrame:
             *resolve_github_rows(client, fetched_at),
             *resolve_blockscout_proxy_rows(client, fetched_at),
             *resolve_solstice_rows(client, fetched_at),
+            *resolve_porep_rows(client, fetched_at),
         ]
 
     return pl.DataFrame(

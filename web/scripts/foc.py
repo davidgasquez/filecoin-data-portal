@@ -108,7 +108,7 @@ def model(con: duckdb.DuckDBPyConnection) -> None:
     select
         rail_id as id,
         payer, payee, operator, validator, service_fee_recipient as fee_recipient,
-        service, token, coalesce(t.symbol, 'Unknown') as token_symbol,
+        service, service_role, token, coalesce(t.symbol, 'Unknown') as token_symbol,
         is_stablecoin as stable, is_arr_eligible as eligible,
         commission_rate_bps as commission_bps,
         state, data_set_id, epoch(api_observed_at)::bigint as api_observed_at,
@@ -308,7 +308,7 @@ def entity_series(con: duckdb.DuckDBPyConnection) -> None:
 
 
 # Field lists reused across shards.
-RAIL_ROW = """id, payer, payee, operator, service, token_symbol, state, data_set_id, provider_id,
+RAIL_ROW = """id, payer, payee, operator, service, service_role, token_symbol, state, data_set_id, provider_id,
     rate_month, settled, paid, events, created_at, terminated_at, eligible, dealbot, stable, streaming, api_observed_at"""
 DS_ROW = """d.id, d.owner, d.provider_id, p.name as provider, d.status, d.source, d.cdn, d.ipfs,
     d.created_at, d.billing_started_at, d.billing_terminated_at,

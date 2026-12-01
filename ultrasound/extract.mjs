@@ -115,24 +115,18 @@ from cls`))[0]
 // 2. Payments: daily gross by category (stablecoin only; non-stablecoin noted separately)
 const railClass = `
 ${dealbot},
-roles as (
-  select pdp_rail_id rail_id, 'pdp' role from main.data_sets where pdp_rail_id is not null
-  union all select cdn_rail_id, 'cdn' from main.data_sets where cdn_rail_id is not null
-  union all select cache_miss_rail_id, 'cache' from main.data_sets where cache_miss_rail_id is not null
-),
 rc as (
   select r.rail_id, r.payer, r.is_stablecoin, r.is_arr_eligible, r.token_symbol,
     r.payer in (select payer from dealbot_payers) is_monitor,
     case
       when r.service = 'FWSS' and r.payer in (select payer from dealbot_payers) then 'fwss_monitor'
-      when r.service = 'FWSS' then 'fwss_' || coalesce(roles.role, 'unmapped')
+      when r.service = 'FWSS' then 'fwss_' || coalesce(replace(r.service_role, 'cache_miss', 'cache'), 'unmapped')
       when r.service = 'FIL One Storage' then 'filone'
       when r.service = 'Storacha' then 'storacha'
       else 'other' end as cat,
     r.service
-  from main.rails r left join roles using (rail_id)
+  from main.rails r
 )`
-out.payment_dupe_roles = (await q(`with ${railClass} select count(*) n from (select rail_id from roles group by 1 having count(*) > 1)`))[0].n
 out.payments_daily = await q(`with ${railClass},
 cal as (select date from checkpoints)
 select strftime(cal.date,'%Y-%m-%d') date,

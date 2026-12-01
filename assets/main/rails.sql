@@ -13,6 +13,8 @@
 -- asset.column = is_stablecoin | Whether the rail token is a tagged stablecoin.
 -- asset.column = operator | Operator address.
 -- asset.column = service | Service classification.
+-- asset.column = service_role | FWSS rail role (pdp, cdn, cache_miss) from data set creation, if any.
+-- asset.column = porep_market_version | PoRep Market release line (v1 or v2) for FCSS rails, if any.
 -- asset.column = validator | Validator address.
 -- asset.column = service_fee_recipient | Service fee recipient address.
 -- asset.column = commission_rate_bps | Commission rate in basis points.
@@ -55,6 +57,8 @@ select
     is_stablecoin,
     operator,
     service,
+    service_role,
+    porep_market_version,
     validator,
     service_fee_recipient,
     commission_rate_bps,
