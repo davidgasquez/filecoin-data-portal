@@ -3,7 +3,6 @@
 -- asset.depends = model.network_daily_activity
 -- asset.depends = model.network_daily_sector_lifecycle
 -- asset.depends = model.pay_daily_activity
--- asset.depends = model.pay_daily_payment_run_rate
 -- asset.depends = model.foc_daily_storage_activity
 -- asset.depends = model.foc_daily_pdp_replication
 -- asset.depends = model.network_daily_miner_power
@@ -143,8 +142,6 @@ with block_rewards as (
     union
     select date from model.pay_daily_activity
     union
-    select date from model.pay_daily_payment_run_rate
-    union
     select date from model.network_daily_block_rewards
     union
     select date from storage_providers_with_power
@@ -261,14 +258,10 @@ select
     pdp_replication.unique_bytes as pdp_unique_bytes,
     pdp_replication.replicated_bytes as pdp_replicated_bytes,
     pdp_replication.replication_coverage as pdp_replication_coverage,
-    pay_run_rate.filecoin_pay_gross_payment_volume_run_rate_usd
-        as filecoin_pay_gross_payment_volume_run_rate_usd,
-    pay_run_rate.filecoin_pay_gross_payment_volume_run_rate_usdfc_usd
-        as filecoin_pay_gross_payment_volume_run_rate_usdfc_usd,
-    pay_run_rate.filecoin_pay_gross_payment_volume_run_rate_usdc_axl_usd
-        as filecoin_pay_gross_payment_volume_run_rate_usdc_axl_usd,
-    pay_run_rate.filecoin_pay_network_fee_arr_usd
-        as filecoin_pay_network_fee_arr_usd,
+    pay_activity.filecoin_pay_gross_payment_volume_run_rate_usd,
+    pay_activity.filecoin_pay_gross_payment_volume_run_rate_usdfc_usd,
+    pay_activity.filecoin_pay_gross_payment_volume_run_rate_usdc_axl_usd,
+    pay_activity.filecoin_pay_network_fee_arr_usd,
     market_data.fil_token_price_avg_usd,
     market_data.fil_token_volume_usd,
     market_data.fil_token_market_cap_usd,
@@ -305,8 +298,6 @@ left join model.foc_daily_storage_activity as storage_activity
 left join model.foc_daily_pdp_replication as pdp_replication
     using (date)
 left join model.pay_daily_activity as pay_activity
-    using (date)
-left join model.pay_daily_payment_run_rate as pay_run_rate
     using (date)
 left join pgf_deployments_by_date as pgf_deployments
     using (date)

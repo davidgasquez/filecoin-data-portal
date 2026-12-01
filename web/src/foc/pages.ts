@@ -264,7 +264,7 @@ export function dataset(x: Row): Page {
   const paid = sum(rails.filter(isStable), (r) => r.paid)
   let meta: Row = {}
   try { meta = typeof d.metadata === 'string' ? JSON.parse(d.metadata || '{}') : d.metadata ?? {} } catch {}
-  const role = (r: Row) => r.id === d.pdp_rail_id ? 'Storage (PDP)' : r.id === d.cdn_rail_id ? 'CDN' : r.id === d.cache_miss_rail_id ? 'Cache miss' : 'Other'
+  const role = (r: Row) => ({ pdp: 'Storage (PDP)', cdn: 'CDN', cache_miss: 'Cache miss' } as Row)[r.service_role] ?? 'Other'
   return {
     title: `Data set #${d.id}`,
     description: `Storage data set #${d.id}: client, provider, rails and payments.`,

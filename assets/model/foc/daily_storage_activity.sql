@@ -164,7 +164,8 @@ settlements as (
     from model.pay_payments
     where event_name = 'RailSettled'
       and token_symbol = 'USDFC'
-      and rail_id in (select rail_id from model.foc_porep_deals where market_version = 'v2')
+      and service = 'FCSS'
+      and porep_market_version = 'v2'
     group by 1
 ),
 cold_storage as (

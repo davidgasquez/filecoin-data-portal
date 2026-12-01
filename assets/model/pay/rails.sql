@@ -2,6 +2,7 @@
 
 -- asset.depends = raw.riba_eth_logs_decoded
 -- asset.depends = raw.filecoin_api_rails
+-- asset.depends = model.foc_porep_deals
 
 -- asset.column = rail_id | Filecoin Pay rail identifier.
 -- asset.column = payer | Payer address.
@@ -12,6 +13,8 @@
 -- asset.column = is_stablecoin | Whether the rail token is a tagged stablecoin.
 -- asset.column = operator | Operator address.
 -- asset.column = service | Service classification.
+-- asset.column = service_role | FWSS rail role (pdp, cdn, cache_miss) from data set creation, if any.
+-- asset.column = porep_market_version | PoRep Market release line (v1 or v2) for FCSS rails, if any.
 -- asset.column = validator | Validator address.
 -- asset.column = service_fee_recipient | Service fee recipient address.
 -- asset.column = commission_rate_bps | Commission rate in basis points.
@@ -117,6 +120,28 @@ rail_terminated as (
     from raw.riba_eth_logs_decoded
     where contract_name = 'filecoin_pay_v1'
       and event_name = 'RailTerminated'
+),
+fwss_rail_roles as (
+    select distinct rail_id, role
+    from (
+        select
+            unnest([
+                cast(json_extract_string(args, '$.pdpRailId') as bigint),
+                nullif(cast(json_extract_string(args, '$.cdnRailId') as bigint), 0),
+                nullif(cast(json_extract_string(args, '$.cacheMissRailId') as bigint), 0)
+            ]) as rail_id,
+            unnest(['pdp', 'cdn', 'cache_miss']) as role
+        from raw.riba_eth_logs_decoded
+        where contract_name = 'filecoin_warm_storage_service'
+          and event_name = 'DataSetCreated'
+    )
+    where rail_id is not null
+),
+porep_rails as (
+    select rail_id, min(market_version) as market_version
+    from model.foc_porep_deals
+    where rail_id is not null
+    group by 1
 )
 select
     created.rail_id,
@@ -128,11 +153,14 @@ select
     coalesce(tokens.is_stablecoin, false) as is_stablecoin,
     created.operator,
     case
+        when porep.rail_id is not null then 'FCSS'
         when created.operator = (select storacha_operator from params) then 'Storacha'
         when created.operator = (select fil_one_operator from params) then 'FIL One Storage'
         when created.operator = (select fwss_operator from params) then 'FWSS'
         else 'Other'
     end as service,
+    if(created.operator = (select fwss_operator from params), roles.role, null) as service_role,
+    porep.market_version as porep_market_version,
     created.validator,
     created.service_fee_recipient,
     created.commission_rate_bps,
@@ -170,5 +198,9 @@ left join rail_terminated as terminated
    and terminated.row_num = 1
 left join raw.filecoin_api_rails as api
     on created.rail_id = api.rail_id
+left join fwss_rail_roles as roles
+    on created.rail_id = roles.rail_id
+left join porep_rails as porep
+    on created.rail_id = porep.rail_id
 where created.row_num = 1
 order by created_at desc
