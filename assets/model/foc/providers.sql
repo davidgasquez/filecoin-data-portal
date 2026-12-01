@@ -1,9 +1,11 @@
--- asset.description = PDP service providers.
+-- asset.description = PDP service providers and PoRep Market storage provider registrations.
 
 -- asset.depends = raw.riba_eth_logs_decoded
 -- asset.depends = raw.rpc_providers
 
--- asset.column = provider_id | Service provider registry identifier.
+-- asset.column = provider_type | Provider registry type (pdp or porep).
+-- asset.column = registry_address | Registry contract address that namespaces provider_id.
+-- asset.column = provider_id | PDP registry identifier or PoRep storage provider actor ID.
 -- asset.column = name | Provider name declared in the registry.
 -- asset.column = description | Provider description declared in the registry.
 -- asset.column = provider_address | Provider control address.
@@ -48,29 +50,38 @@
 -- asset.column = fwss_last_approval_at | UTC latest FWSS approval timestamp, if any.
 -- asset.column = registry_snapshot_block | Chain block used for name, description, active, and endorsement state.
 -- asset.column = registry_fetched_at | UTC registry snapshot fetch timestamp.
+-- asset.column = market_version | PoRep Market release line (v1 or v2).
+-- asset.column = organization | Organization address that registered the PoRep provider.
 
+-- asset.not_null = provider_type
+-- asset.not_null = registry_address
 -- asset.not_null = provider_id
--- asset.unique = provider_id
 
 with params as (
     select 1598306400 as genesis_timestamp
 ),
-provider_registered as (
+registrations as (
     select
-        cast(json_extract_string(args, '$.providerId') as bigint) as provider_id,
-        lower(json_extract_string(args, '$.serviceProvider')) as service_provider,
-        lower(json_extract_string(args, '$.payee')) as payee,
+        if(contract_name = 'service_provider_registry', 'pdp', 'porep') as provider_type,
+        address as registry_address,
+        case contract_name
+            when 'porep_sp_registry_v1' then 'v1'
+            when 'porep_sp_registry_v2' then 'v2'
+        end as market_version,
+        cast(coalesce(args ->> 'providerId', args ->> 'provider') as bigint) as provider_id,
+        lower(args ->> 'serviceProvider') as service_provider,
+        lower(args ->> 'payee') as payee,
+        lower(args ->> 'organization') as organization,
         block_number as registered_block,
-        log_index as registered_log_index,
         transaction_hash as registered_transaction_hash,
-        to_timestamp(block_number * 30 + (select genesis_timestamp from params)) as registered_at,
-        row_number() over (
-            partition by cast(json_extract_string(args, '$.providerId') as bigint)
-            order by block_number, log_index
-        ) as row_num
+        to_timestamp(block_number * 30 + (select genesis_timestamp from params)) as registered_at
     from raw.riba_eth_logs_decoded
-    where contract_name = 'service_provider_registry'
+    where contract_name in ('service_provider_registry', 'porep_sp_registry_v1', 'porep_sp_registry_v2')
       and event_name = 'ProviderRegistered'
+    qualify row_number() over (
+        partition by provider_type, case when provider_type = 'porep' then registry_address end, provider_id
+        order by block_number, log_index
+    ) = 1
 ),
 provider_removed as (
     select
@@ -243,7 +254,9 @@ fwss_first_approval as (
     where row_num = 1
 )
 select
-    registered.provider_id as provider_id,
+    registered.provider_type,
+    registered.registry_address,
+    registered.provider_id,
     info.name,
     info.description,
     registered.service_provider as provider_address,
@@ -292,7 +305,7 @@ select
     fwss_latest.fwss_last_approval_at,
     info.block_number as registry_snapshot_block,
     info.fetched_at as registry_fetched_at
-from provider_registered as registered
+from registrations as registered
 left join raw.rpc_providers as info
     on registered.provider_id = info.provider_id
 left join provider_removed as removed
@@ -306,4 +319,8 @@ left join fwss_latest_approval as fwss_latest
     on registered.provider_id = fwss_latest.provider_id
 left join fwss_first_approval as fwss_first
     on registered.provider_id = fwss_first.provider_id
-where registered.row_num = 1
+where registered.provider_type = 'pdp'
+union all by name
+select provider_type, registry_address, market_version, provider_id, organization, registered_block, registered_transaction_hash, registered_at
+from registrations
+where provider_type = 'porep'
