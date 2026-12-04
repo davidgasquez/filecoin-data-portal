@@ -7,44 +7,65 @@
   - Table names must be unique per schema
 - Prefer SQL, then Python with `asset.materialization = dataframe`, then Python with `asset.materialization = custom`
 - Define asset metadata only in the asset header.
+- Build and inspect assets with the [CLI](./cli.md)
 
 ## Header format
 
+The header is the run of comment lines at the top of the file, up to the first line of code. Each one is `asset.<key> = <value>`. A value may continue on the following comment lines when they are indented by two or more spaces: a blank line ends the continuation, and a line that starts with `asset.` is never one. Any other comment before the code, even after a blank line, or an unknown key, is an error.
+
 - Optional `asset.description`
-- Optional and repeatable `asset.depends`
 - Required on Python assets: `asset.materialization` (`dataframe` or `custom`)
-- Optional on SQL assets: `asset.resource` (currently `bigquery.lily`)
-- Optional: `asset.keep_existing_on_failure = true` to continue with the existing table when refresh fails
+- Optional on SQL sources: `asset.resource` (currently `bigquery.lily`)
+- Optional on sources: `asset.keep_existing_on_failure = true`
 - Optional and repeatable `asset.column` as `column_name | description`
 - Optional and repeatable `asset.not_null`
-- Optional and repeatable `asset.unique`
+- Optional and repeatable `asset.unique` (`a, b` for a composite key)
 - Optional and repeatable `asset.assert`
-
-## Rules
-
-- `main.*` assets must fully document columns with `asset.column`
-- If `asset.column` is present, documented columns must exactly match the materialized columns by name
-- Inline tests (`asset.not_null`, `asset.unique`, `asset.assert`) are declared in the asset header and run against the materialized table
-- `asset.keep_existing_on_failure = true` requires the table to already exist; first materialization still fails if refresh fails
 - Leave a blank line between metadata sections, such as `description`, `materialization`, and tests
-- Custom SQL tests live next to their asset as `<asset file stem>__name.test.sql` (`model/foc/pieces__unique_piece.test.sql` → `model.foc_pieces`)
-- `uv run fdp materialize schema.table` refreshes only the selected assets by default
-- `uv run fdp materialize schema` refreshes all assets under `assets/schema/**`
-- `uv run fdp materialize model.foc` refreshes all assets under `assets/model/foc/**`
-- `uv run fdp materialize assets/model/foc/providers.sql` refreshes exactly that asset
-- You can also pass asset folder paths like `assets/model/foc`
-- Use `uv run fdp materialize --with-deps schema.table`, `uv run fdp materialize --with-deps model.foc`, or `uv run fdp materialize --with-deps assets/model/foc/providers.sql` to also refresh all direct and indirect dependencies
-- Selectors fail when ambiguous, such as when a folder and a table share a name in the same schema
+
+## Sources and derived assets
+
+- Assets under `assets/raw` are sources: the only assets that may fetch from outside. Only `fdp refresh` runs them
+- `model` and `main` assets are derived: they read local tables only. `fdp build` builds them
+- `asset.resource`, `asset.materialization = custom` and `asset.keep_existing_on_failure` are errors outside `assets/raw`
+
+## Dependencies
+
+- An asset depends on every asset whose `schema.table` name is written in its body, in its `asset.assert` lines or in its test files. Nothing is declared
+- Write names in full, lowercase and unquoted (`model.foc_providers`): a name built at runtime is not seen, and a name inside a string counts
+- `fdp show schema.table` prints the result as `depends` and `used by`
+
+## Columns
+
+- `asset.description` and `asset.column` become the table and column comments. In `main` they are the published dataset documentation
+- An `asset.column` for a column the table does not have is an error
+- Every `main` column must end up described. Otherwise `fdp build` and `fdp check` fail and print the missing header lines, ready to paste
+- A `main` column without its own line inherits the description of the same-named column in the header of a direct dependency. When direct dependencies describe it differently, it needs its own line
+- Define computed columns with `as <name>`. A column the file defines that way never inherits: describe it where it is defined
+- `raw` and `model` assets do not inherit. One that documents any column documents all of them, or fails the same way
+- `fdp show schema.table` prints where an inherited description comes from
+
+## Tests
+
+- `asset.not_null = column` fails on rows where the column is null
+- `asset.unique = column`, or `asset.unique = a, b` for a composite key, fails on duplicates
+- `asset.assert = <condition>` fails on rows where the SQL condition is false
+- Custom tests are SQL files next to the asset named `<asset file stem>__name.test.sql` (`model/foc/pieces__canonical_piece_cid.test.sql` → `model.foc_pieces`) that return the failing rows
+- Each `asset.not_null` column, `asset.unique` line, `asset.assert` line and test file is one test
+- Tests run inside the build of their asset, before it commits: a failing test rolls it back and the previous table stays. The failure names the `path:line` that declares the test and shows up to five failing rows
+- A test may read only its asset and upstream tables. Tables named in a test file become dependencies, so a test that compares two assets belongs to the downstream one
 
 ## Python assets
 
 - Define a top-level function whose name matches the file name
-- Declare `asset.materialization = dataframe` when FDP should materialize the returned `pl.DataFrame`
-- Declare `asset.materialization = custom` when the asset materializes itself and returns `None`
+- Declare `asset.materialization = dataframe` when FDP should write the returned `pl.DataFrame` as the table
+- Declare `asset.materialization = custom` (sources only) when the asset writes its own table and returns `None`
 - Return annotations are optional and do not affect execution
 - Use `fdp.db_connection()` to load dependencies or run SQL (`conn.sql("select * from schema.table").pl()`)
 - Use a SQL asset with `asset.resource = bigquery.lily` when the query must run in Lily BigQuery and the result should be copied into DuckDB
 - Use `fdp.resources.*` helpers inside a custom Python asset when the upstream source is not a SQL backend
+- A custom asset commits its own writes, so they survive a failed test: the data is kept, no build is recorded and the run fails
+- When the table of a custom asset is missing locally, `fdp refresh` copies it from the published build first, so an incremental loader resumes instead of backfilling
 
 ## SQL assets
 
@@ -52,3 +73,8 @@
 - SQL assets run in DuckDB by default
 - SQL assets with `asset.resource = bigquery.lily` run in Lily BigQuery and copy the result into DuckDB
 - DuckDB-backed SQL assets execute `create or replace table schema.table as <sql>`
+
+## Keeping a table when its source is down
+
+- `asset.keep_existing_on_failure = true` covers network errors only (`httpx.HTTPError`, `OSError`, raised or underlying), and only when the table exists at that moment: `fdp refresh` prints one `kept` line, leaves the table and its build record alone, and continues
+- Any other exception fails the run. So does a network error when there is no table to keep
