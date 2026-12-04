@@ -1,9 +1,5 @@
 -- asset.description = ServiceOrchestrators admitted to the Solstice Service Rewards Actor.
 
--- asset.depends = raw.riba_eth_logs_decoded
--- asset.depends = model.foc_orchestrator_bindings
--- asset.depends = model.foc_orchestrator_settlements
-
 -- asset.column = orchestrator | ServiceOrchestrator identity address (not the payout wallet).
 -- asset.column = wallet | Current payout wallet.
 -- asset.column = is_admitted | Whether the latest admission has no later removal.

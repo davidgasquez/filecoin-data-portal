@@ -1,7 +1,5 @@
 -- asset.description = Daily sector lifecycle totals.
 
--- asset.depends = model.network_daily_miner_sector_lifecycle
-
 -- asset.column = date | UTC date.
 -- asset.column = onboarded_pibs | Raw sector data onboarded on the date, in pebibytes.
 -- asset.column = onboarded_sectors | Sectors onboarded on the date.
@@ -33,6 +31,6 @@ select
     sum(expired_sectors) as expired_sectors,
     sum(removed_tibs) / 1024 as removed_pibs,
     sum(removed_sectors) as removed_sectors
-from model.network_daily_miner_sector_lifecycle
+from raw.lily_daily_miner_sector_lifecycle
 group by date
 order by date desc

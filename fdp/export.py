@@ -4,10 +4,10 @@ from pathlib import Path
 import duckdb
 
 from fdp.api import default_db_path, find_project_root, quote_identifier, quote_literal
-from fdp.assets import main_assets
+from fdp.assets import LoadedAssets
 
 
-def export(out: Path | str | None = None) -> Path:
+def export(loaded: LoadedAssets, out: Path | str | None = None) -> Path:
     source = default_db_path().resolve()
     target = (
         Path(out) if out is not None else find_project_root() / "build" / "fdp.duckdb"
@@ -16,9 +16,7 @@ def export(out: Path | str | None = None) -> Path:
         raise FileNotFoundError(f"Database not found: {source}")
     if target == source or (target.exists() and target.samefile(source)):
         raise ValueError(f"Refusing to overwrite the working database: {source}")
-    names = sorted(asset.name for asset in main_assets())
-    if not names:
-        raise ValueError("No main assets found.")
+    names = sorted(a.name for a in loaded.assets.values() if a.schema == "main")
 
     target.parent.mkdir(parents=True, exist_ok=True)
     temp = target.with_name(f".{target.name}.{os.getpid()}.tmp")
@@ -34,7 +32,7 @@ def export(out: Path | str | None = None) -> Path:
             ).fetchall()
             missing = set(names) - {row[0] for row in columns}
             if missing:
-                raise ValueError(f"Main assets not materialized: {sorted(missing)}")
+                raise ValueError(f"Main assets not built: {sorted(missing)}")
             columns = [row for row in columns if row[0] in names]
             for name in names:
                 table = f"main.{quote_identifier(name)}"

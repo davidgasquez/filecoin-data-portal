@@ -1,5 +1,5 @@
 # asset.description = Daily GLIF iFIL base yield from DefiLlama.
-# https://yields.llama.fi/chart/53048f5b-7b0a-4917-b283-c49bef77e580
+#   https://yields.llama.fi/chart/53048f5b-7b0a-4917-b283-c49bef77e580
 
 # asset.materialization = dataframe
 # asset.keep_existing_on_failure = true

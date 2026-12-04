@@ -1,12 +1,6 @@
 -- asset.description = Daily metrics for storage providers.
 
--- asset.depends = model.network_daily_miner_power
--- asset.depends = model.network_daily_miner_sector_lifecycle
--- asset.depends = model.network_daily_miner_block_rewards
--- asset.depends = raw.coincodex_market_data
-
 -- asset.column = date | UTC date.
--- asset.column = miner_id | Filecoin storage provider actor id address.
 -- asset.column = raw_power_tibs | End-of-day raw byte power, in tebibytes.
 -- asset.column = quality_adjusted_power_tibs | End-of-day quality adjusted power, in tebibytes.
 -- asset.column = onboarded_tibs | Raw data onboarded on the date, in tebibytes.
@@ -45,11 +39,11 @@ with market_data as (
         price_avg_usd as fil_token_price_avg_usd
     from raw.coincodex_market_data
 ), miner_dates as (
-    select date, miner_id from model.network_daily_miner_power
+    select date, miner_id from raw.lily_daily_miner_power
     union
-    select date, miner_id from model.network_daily_miner_sector_lifecycle
+    select date, miner_id from raw.lily_daily_miner_sector_lifecycle
     union
-    select date, miner_id from model.network_daily_miner_block_rewards
+    select date, miner_id from raw.lily_daily_miner_block_rewards
 )
 select
     miner_dates.date,
@@ -72,11 +66,11 @@ select
         * market_data.fil_token_price_avg_usd as block_rewards_usd,
     coalesce(block_rewards.unobservable_win_count, 0) as unobservable_win_count
 from miner_dates
-left join model.network_daily_miner_power as power
+left join raw.lily_daily_miner_power as power
     using (date, miner_id)
-left join model.network_daily_miner_sector_lifecycle as sector_lifecycle
+left join raw.lily_daily_miner_sector_lifecycle as sector_lifecycle
     using (date, miner_id)
-left join model.network_daily_miner_block_rewards as block_rewards
+left join raw.lily_daily_miner_block_rewards as block_rewards
     using (date, miner_id)
 left join market_data
     using (date)

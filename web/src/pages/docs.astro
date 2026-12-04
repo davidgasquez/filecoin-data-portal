@@ -1,7 +1,7 @@
 ---
 import Layout from '../layouts/Layout.astro'
 import { dataUrl } from '../data'
-import { repoUrl } from '../site.mjs'
+import { portalUrl, repoUrl } from '../site.mjs'
 
 const sql = `select date, onboarded_pibs, raw_power_pibs
 from '${dataUrl}/daily_network_metrics.parquet'
@@ -17,7 +17,8 @@ use fdp;
 show tables;`
 const prompt = `Answer my question with Filecoin Data Portal datasets.
 Each dataset is a Parquet file at ${dataUrl}/<dataset>.parquet.
-Dataset definitions and column descriptions live in ${repoUrl}/tree/main/assets/main.
+Dataset definitions live in ${repoUrl}/tree/main/assets/main.
+Every column is described at ${portalUrl}/datasets/<dataset>.md.
 Query with DuckDB. Read the column descriptions before writing SQL.
 Dates are UTC. Null means unknown, not zero. Atto-denominated columns are exact
 DECIMAL(38,0) integers; keep them exact and divide by 1e18 only for display.

@@ -2,9 +2,6 @@
 
 # asset.materialization = custom
 
-# asset.depends = raw.contracts_registry
-# asset.depends = raw.riba_eth_logs
-
 # asset.column = address | Contract address that emitted the decoded event.
 # asset.column = block_number | Decoded block number as an integer.
 # asset.column = log_index | Decoded log index within the block.
@@ -336,7 +333,8 @@ def decoded_table_columns(conn: Any) -> tuple[str, ...]:
         """
         select column_name
         from information_schema.columns
-        where table_schema = 'raw'
+        where table_catalog = current_database()
+          and table_schema = 'raw'
           and table_name = 'riba_eth_logs_decoded'
         order by ordinal_position
         """

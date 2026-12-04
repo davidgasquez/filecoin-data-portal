@@ -1,10 +1,5 @@
 -- asset.description = Daily Filecoin DeFi metrics from DefiLlama, dated by their snapshot date.
 
--- asset.depends = raw.defillama_filecoin_tvl
--- asset.depends = raw.defillama_filecoin_protocol_tvl
--- asset.depends = raw.defillama_ifil_yields
--- asset.depends = raw.defillama_usdfc_supply
-
 -- asset.column = date | UTC date.
 -- asset.column = defi_tvl_usd | DefiLlama Filecoin DeFi TVL, excluding liquid staking and double counted TVL, in USD.
 -- asset.column = defi_protocol_tvl_usd_json | DefiLlama Filecoin TVL by protocol slug, in USD, including liquid staking.

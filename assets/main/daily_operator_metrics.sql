@@ -1,9 +1,5 @@
 -- asset.description = Daily Filecoin Pay operators metrics.
 
--- asset.depends = model.network_daily_fevm_checkpoints
--- asset.depends = model.pay_rail_rate_intervals
-
--- asset.column = date | UTC date.
 -- asset.column = operator | Filecoin Pay operator address.
 -- asset.column = active_rails | Active rails at end of day.
 -- asset.column = recurring_rails | Active rails with a positive recurring rate at end of day.

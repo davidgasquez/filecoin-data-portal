@@ -1,0 +1,12 @@
+#!/bin/sh
+set -eu
+root=$(cd "$(dirname "$0")/.." && pwd)
+venv=$root/.venv/bin
+if [ ! -x "$venv/python" ] || [ ! -x "$venv/fdp" ] || [ "$root/uv.lock" -nt "$root/.venv" ]; then
+  command -v uv >/dev/null || exec nix develop "$root" -c "$0" "$@"
+  uv sync -q --project "$root" --compile-bytecode
+  touch "$root/.venv"
+fi
+export FDP_ROOT="$root"
+export LD_LIBRARY_PATH="${NIX_LD_LIBRARY_PATH:-/run/current-system/sw/share/nix-ld/lib}${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
+exec "$venv/$(basename "$0")" "$@"

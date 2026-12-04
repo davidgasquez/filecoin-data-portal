@@ -1,9 +1,5 @@
 -- asset.description = Orchestrator FPV posts, governance corrections, and bound volume per Solstice quarter, in exact atto-USD.
 
--- asset.depends = raw.riba_eth_logs_decoded
--- asset.depends = model.foc_service_quarters
--- asset.depends = model.foc_orchestrator_quarterly_volumes
-
 -- asset.column = quarter | Solstice quarter number the volume reports.
 -- asset.column = orchestrator | ServiceOrchestrator identity address.
 -- asset.column = as_of_block | Last epoch covered by contiguous decoded source logs (capped at UTC yesterday).

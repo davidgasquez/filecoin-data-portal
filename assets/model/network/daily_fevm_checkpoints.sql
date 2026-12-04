@@ -1,8 +1,5 @@
 -- asset.description = Daily FEVM end-of-day checkpoints.
 
--- asset.depends = raw.riba_eth_logs_decoded
--- asset.depends = raw.riba_eth_logs
-
 -- asset.column = date | UTC date.
 -- asset.column = checkpoint_ordinal | Last FEVM event ordinal observed on or before the date.
 

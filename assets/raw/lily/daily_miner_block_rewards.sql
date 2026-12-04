@@ -28,7 +28,7 @@ with headers as (
     where height > 0
     group by 1
 ), rewards as (
-    -- Reward actor state at the tipset's parent state root; see network_block_rewards_by_height.
+    -- Reward actor state at the tipset's parent state root; see lily_block_rewards_by_height.
     select
         rewards.height,
         count(*) = 1

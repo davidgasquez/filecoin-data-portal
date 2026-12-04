@@ -1,10 +1,5 @@
 -- asset.description = Daily onchain activity, gas, and burn totals.
 
--- asset.depends = raw.lily_daily_network_activity_by_method
--- asset.depends = raw.lily_daily_network_burn
--- asset.depends = raw.lily_daily_miner_cron_fees
--- asset.depends = model.network_daily_block_rewards
-
 -- asset.column = date | UTC date.
 -- asset.column = gas_used_millions | Total gas used, in millions.
 -- asset.column = transactions | Onchain transactions.

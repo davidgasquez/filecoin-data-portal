@@ -1,9 +1,5 @@
 -- asset.description = Gross settlements on admitted Filecoin Pay contracts since activation, with the ServiceOrchestrator binding covering each one.
 
--- asset.depends = raw.riba_eth_logs_decoded
--- asset.depends = raw.solstice_deployments
--- asset.depends = model.foc_orchestrator_bindings
-
 -- asset.column = contract | Filecoin Pay contract that emitted the settlement.
 -- asset.column = block_number | Settlement epoch.
 -- asset.column = transaction_index | Message position in the tipset.

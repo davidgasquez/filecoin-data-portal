@@ -1,26 +1,11 @@
 -- asset.description = Daily network core metrics.
 
--- asset.depends = model.network_daily_activity
--- asset.depends = model.network_daily_sector_lifecycle
--- asset.depends = model.pay_daily_activity
--- asset.depends = model.foc_daily_storage_activity
--- asset.depends = model.foc_daily_pdp_replication
--- asset.depends = model.network_daily_miner_power
--- asset.depends = model.network_daily_block_rewards
--- asset.depends = raw.coincodex_market_data
--- asset.depends = raw.lily_daily_network_power
--- asset.depends = raw.lily_daily_network_economics
--- asset.depends = raw.oso_pgf_deployments
--- asset.depends = model.defi_daily_metrics
-
 -- asset.column = date | UTC date.
 -- asset.column = transactions | Onchain transactions.
 -- asset.column = onboarded_pibs | Raw sector data onboarded on the date, in pebibytes.
 -- asset.column = terminated_pibs | Raw sector data terminated on the date, in pebibytes.
 -- asset.column = expired_pibs | Raw sector data expired on the date, in pebibytes.
 -- asset.column = removed_pibs | Raw sector data removed on the date, in pebibytes.
--- asset.column = raw_power_pibs | End-of-day raw byte power, in pebibytes.
--- asset.column = quality_adjusted_power_pibs | End-of-day quality adjusted power, in pebibytes.
 -- asset.column = storage_providers_with_power | Storage providers with positive end-of-day power.
 -- asset.column = gas_used_millions | Total gas used, in millions.
 -- asset.column = total_value_fil | FIL transferred by top-level messages.
@@ -46,7 +31,6 @@
 -- asset.column = total_burn_usd | Total FIL burned on-chain, valued with the daily average FIL price, in USD.
 -- asset.column = emission_burn_fil | Newly minted block reward FIL burned as the FIP-0118 residual.
 -- asset.column = emission_burn_usd | Emission burn, valued with the daily average FIL price, in USD.
--- asset.column = non_emission_burn_fil | Total FIL burned minus emission burn.
 -- asset.column = non_emission_burn_usd | Non-emission FIL burned, valued with the daily average FIL price, in USD.
 -- asset.column = circulating_fil | End-of-day VM circulating supply, in FIL.
 -- asset.column = mined_fil | End-of-day cumulative mined FIL, in FIL.
@@ -74,10 +58,6 @@
 -- asset.column = pdp_unique_bytes | End-of-day raw payload bytes registered in all PDP data sets, counting each unique PieceCID once regardless of copies.
 -- asset.column = pdp_replicated_bytes | End-of-day raw payload bytes of unique PieceCIDs registered with 2+ distinct storage providers. A subset of pdp_unique_bytes, counted once.
 -- asset.column = pdp_replication_coverage | End-of-day share of unique PieceCID bytes registered in PDP data sets with 2+ distinct storage providers. Registered inventory, not proof freshness.
--- asset.column = filecoin_pay_gross_payment_volume_run_rate_usd | End-of-day annualized gross stablecoin payment volume run-rate from active eligible recurring Filecoin Pay rails.
--- asset.column = filecoin_pay_gross_payment_volume_run_rate_usdfc_usd | End-of-day annualized gross USDFC payment volume run-rate from active eligible recurring Filecoin Pay rails.
--- asset.column = filecoin_pay_gross_payment_volume_run_rate_usdc_axl_usd | End-of-day annualized gross USDC.axl payment volume run-rate from active eligible recurring Filecoin Pay rails.
--- asset.column = filecoin_pay_network_fee_arr_usd | End-of-day annualized Filecoin Pay network fee revenue from active eligible recurring stablecoin rails.
 -- asset.column = fil_token_price_avg_usd | Average FIL price in USD.
 -- asset.column = fil_token_volume_usd | FIL trading volume in USD.
 -- asset.column = fil_token_market_cap_usd | FIL market capitalization in USD.
@@ -132,7 +112,7 @@ with block_rewards as (
     select
         date,
         count(distinct miner_id) as storage_providers_with_power
-    from model.network_daily_miner_power
+    from raw.lily_daily_miner_power
     where has_power
     group by 1
 ), source_dates as (

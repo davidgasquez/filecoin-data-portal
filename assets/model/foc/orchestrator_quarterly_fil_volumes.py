@@ -1,14 +1,5 @@
 # asset.description = FIL settlements priced by Filecoin Pay fee-auction prints.
 
-# asset.depends = raw.blockscout_fee_auction_traces
-# asset.depends = raw.contracts_registry
-# asset.depends = raw.riba_eth_logs
-# asset.depends = raw.riba_eth_logs_decoded
-# asset.depends = model.foc_orchestrator_bindings
-# asset.depends = model.foc_orchestrator_settlements
-# asset.depends = model.foc_service_quarters
-# asset.depends = model.pay_rails
-
 # asset.materialization = dataframe
 
 # asset.column = quarter | Solstice quarter whose qualifying prints priced the FIL.

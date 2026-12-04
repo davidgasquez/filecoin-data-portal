@@ -21,9 +21,13 @@ The Filecoin Data Portal is a minimalistic and functional open data platform to 
 
 ## Code
 
-- Use `uv` instead of `python` (`uv run file.py`, `uv --help`, `uv run fdp`, ...)
-- Run `make check` after writing assets, if it passes, materialize the asset, then query it
-- You can learn more about how `fdp` works in the documentation
+- `fdp`, `python`, `ruff` and `ty` are not on PATH in a plain shell: call `bin/fdp`, `bin/python`, `bin/ruff` and `bin/ty`. They load no secrets
+- After editing assets, run `fdp build <files you edited>`. It builds them and their stale inputs and runs their tests; an asset that fails keeps its previous table
+- Look with `fdp` (what needs attention), `fdp show main.providers` (one asset) and `fdp sql "select ..."` (DuckDB CLI, read-only). `fdp sql -csv "select ..."` or `-json` prints complete results: the DuckDB CLI truncates otherwise
+- Run `make check` before committing
+- Never run `fdp refresh` or `fdp publish` unless asked: refresh fetches from the network and BigQuery sources bill
+- The exit code is the signal: do not pipe `fdp` through `tail` or `grep`
+- Commands and state are in [docs/fdp/cli.md](docs/fdp/cli.md), authoring in [docs/fdp/assets.md](docs/fdp/assets.md)
 - Assets are executed once a day in GitHub Actions, optimize accordingly
 
 ### Assets
@@ -38,9 +42,9 @@ The Filecoin Data Portal is a minimalistic and functional open data platform to 
 
 Produce simple and clean models under the right schema:
 
-- `raw`. Source-ish shaped tables. External extracts, source-level aggregations, ...
-- `model`. Reusable semantic layer. Entity modeling, derived daily facts, shared spines/calendars. Depend on raw and other `model` assets
-- `main`. Public contract with the final wide `entities` (mostly `select ... from model....`) and daily tables (mostly `left join of model.daily_*`) without core business logic
+- `raw`. Sources, the only assets that may fetch from outside. Source-ish shaped tables. External extracts, source-level aggregations, ...
+- `model`. Derived, built from local tables only. Reusable semantic layer. Entity modeling, derived daily facts, shared spines/calendars. Depend on raw and other `model` assets
+- `main`. Derived, built from local tables only. Public contract with the final wide `entities` (mostly `select ... from model....`) and daily tables (mostly `left join of model.daily_*`) without core business logic
 
 ### Discovering Information
 
