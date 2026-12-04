@@ -1,6 +1,6 @@
 # asset.description = Blockscout call traces of Filecoin Pay fee-auction candidates.
 
-# asset.materialization = custom
+# asset.materialization = dataframe
 # asset.keep_existing_on_failure = true
 
 # asset.column = transaction_hash | Candidate tx; NULL on the empty-scan marker row.
@@ -59,7 +59,7 @@ def at(epoch: int) -> dt.datetime:
     return dt.datetime.fromtimestamp(GENESIS + epoch * 30, dt.UTC)
 
 
-def fee_auction_traces() -> None:
+def fee_auction_traces() -> pl.DataFrame:
     yesterday = dt.datetime.now(dt.UTC).date() - dt.timedelta(days=1)
     with fdp.db_connection() as conn:
         pays = sorted(
@@ -155,8 +155,4 @@ def fee_auction_traces() -> None:
                 "fetched_at": fetched_at,
             })
     # The marker row keeps an empty successful scan distinct from no scan.
-    frame = pl.DataFrame(rows or [{"scanned_to_block": scanned_to}], schema=SCHEMA)
-    with fdp.db_connection() as conn:
-        conn.execute("create schema if not exists raw")
-        conn.register("frame", frame.to_arrow())
-        conn.execute(f"create or replace table {TABLE} as select * from frame")
+    return pl.DataFrame(rows or [{"scanned_to_block": scanned_to}], schema=SCHEMA)

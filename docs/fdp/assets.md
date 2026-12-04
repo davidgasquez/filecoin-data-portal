@@ -64,8 +64,8 @@ The header is the run of comment lines at the top of the file, up to the first l
 - Use `fdp.db_connection()` to load dependencies or run SQL (`conn.sql("select * from schema.table").pl()`)
 - Use a SQL asset with `asset.resource = bigquery.lily` when the query must run in Lily BigQuery and the result should be copied into DuckDB
 - Use `fdp.resources.*` helpers inside a custom Python asset when the upstream source is not a SQL backend
-- A custom asset commits its own writes, so they survive a failed test: the data is kept, no build is recorded and the run fails
-- When the table of a custom asset is missing locally, `fdp refresh` copies it from the published build first, so an incremental loader resumes instead of backfilling
+- A custom asset commits its own writes, so `fdp refresh` marks it `failed` before its loader starts and records it once its tests pass. A refresh that fails or is killed leaves what the loader wrote and the mark: nothing that reads the table is built until a refresh succeeds or `fdp pull` replaces it. Return a dataframe when the loader can
+- When a source reads its own table and that table is missing locally, `fdp refresh` copies it from the published build first, so an incremental loader resumes instead of backfilling. When the published build cannot be opened it says so and loads from scratch
 
 ## SQL assets
 
@@ -78,3 +78,4 @@ The header is the run of comment lines at the top of the file, up to the first l
 
 - `asset.keep_existing_on_failure = true` covers network errors only (`httpx.HTTPError`, `OSError`, raised or underlying), and only when the table exists at that moment: `fdp refresh` prints one `kept` line, leaves the table and its build record alone, and continues
 - Any other exception fails the run. So does a network error when there is no table to keep
+- Not for custom assets: they commit their own writes, so there is no untouched table to keep

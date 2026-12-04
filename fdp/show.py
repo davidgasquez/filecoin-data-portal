@@ -7,7 +7,7 @@ from fdp.api import db_connection, default_db_path, local_tables, source
 from fdp.assets import Asset, LoadedAssets, inherited, select
 from fdp.build import Build, builds, data_tests, inputs, pending
 
-STATES = ("ok", "stale", "new", "edited", "orphan", "untracked", "published")
+STATES = ("ok", "failed", "stale", "new", "edited", "orphan", "untracked", "published")
 EMPTY = (
     "fdp build <asset> copies the inputs it needs from {}, fdp pull copies everything"
 )
@@ -19,7 +19,11 @@ def show(loaded: LoadedAssets, selectors: list[str]) -> None:
     with db_connection(read_only=True) as conn:
         tables = local_tables(conn)
         state = builds(conn)
-        tables |= {key: state[key].rows for key in tables.keys() & state.keys()}
+        tables |= {
+            key: state[key].rows
+            for key in tables.keys() & state.keys()
+            if state[key].code
+        }
         reasons = pending(conn, loaded)
         if selectors and len(keys) == 1:
             show_asset(conn, loaded, loaded.assets[keys.pop()], tables, state, reasons)
@@ -50,7 +54,9 @@ def show(loaded: LoadedAssets, selectors: list[str]) -> None:
         summary = ", ".join(
             f"{counts[name]} {name}" for name in STATES if counts[name] or name == "ok"
         )
-    if reasons.keys() & keys:
+    if broken := [key for key, name, _ in lines if name == "failed"]:
+        summary += f": fdp refresh {' '.join(broken)}"
+    elif reasons.keys() & keys:
         summary += ": fdp build"
     if selectors:
         print(summary)
@@ -78,6 +84,8 @@ def asset_status(
 ) -> tuple[str, str]:
     key = asset.key
     fix = f"source: fdp refresh {key}"
+    if key in state and state[key].code is None:
+        return "failed", f"last refresh did not finish, {fix}"
     if key not in tables:
         if key in state:
             return "published", ""

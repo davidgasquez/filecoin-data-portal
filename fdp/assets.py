@@ -199,6 +199,12 @@ def parse_runtime(suffix: str, metadata: Header, label: str) -> AssetRuntime:
         if materialization == "dataframe":
             return "dataframe"
         if materialization == "custom":
+            if kept := metadata.get("keep_existing_on_failure"):
+                raise ValueError(
+                    f"{label}:{kept[0][0]}: asset.keep_existing_on_failure needs "
+                    "asset.materialization = dataframe: a custom asset commits "
+                    "its own writes"
+                )
             return "custom"
     if suffix == ".sql" and materialization is None:
         if resource is None:

@@ -36,6 +36,10 @@ STATE = (
 )
 SET_SOURCE_ID = "create or replace table _fdp.source as select ?::text as id"
 COPY_RECORDS = "insert into _fdp.builds from source._fdp.builds where"
+UNVALIDATED = (
+    "insert into _fdp.builds (asset, built_at) values (?, now()) "
+    "on conflict do update set code = null"
+)
 COLUMNS = (
     "select schema_name || '.' || table_name, list(column_name order by column_index) "
     "from duckdb_columns() where database_name = current_database() group by all"
@@ -43,7 +47,7 @@ COLUMNS = (
 
 
 class Build(NamedTuple):
-    code: str
+    code: str | None
     inputs: str
     built_us: int
     built_at: datetime
@@ -68,7 +72,7 @@ def build(loaded: LoadedAssets, selectors: list[str], refresh: bool = False) -> 
             raise ValueError(f"{key} is {kind}: fdp {verb} {' '.join(selectors)}")
     with db_connection() as conn:
         if not local_tables(conn):
-            with suppress(ValueError):
+            with suppress(OSError):
                 pull(conn, set())
         keys = selected
         if not refresh:
@@ -76,17 +80,29 @@ def build(loaded: LoadedAssets, selectors: list[str], refresh: bool = False) -> 
             keys = with_inputs(loaded, keys, set(stale(conn, loaded)))
         assets = [loaded.assets[key] for key in loaded.ordered_keys if key in keys]
         tables = local_tables(conn).keys()
+        broken = failed(builds(conn)) & tables - keys
         for asset in assets:
             if orphans := sorted(asset.names & tables - loaded.assets.keys()):
                 raise ValueError(
                     f"{loaded.label(asset)}:1: reads {', '.join(orphans)}: "
                     "tables with no asset file"
                 )
+            if unsafe := sorted(broken.intersection(asset.depends)):
+                raise ValueError(
+                    f"{asset.key} reads {', '.join(unsafe)}, whose last refresh "
+                    f"failed: fdp refresh {' '.join(unsafe)}"
+                )
         needed = {d for a in assets for d in a.depends} - keys - tables
-        resumable = {a.key for a in assets if a.runtime == "custom"} - tables
-        if (needed or resumable) and (
-            absent := needed - pull(conn, needed | resumable)
-        ):
+        resumable = {a.key for a in assets if a.source and a.key in a.names} - tables
+        copied: set[str] = set()
+        if needed or resumable:
+            try:
+                copied = pull(conn, needed | resumable)
+            except OSError as exc:
+                if needed:
+                    raise
+                print(f"{exc}; loading from scratch", flush=True)
+        if absent := needed - copied:
             copy = "" if source() else "set FDP_SOURCE to copy them, or "
             fixes = {True: f"sources: {copy}fdp refresh", False: "fdp build"}
             missing = "; ".join(
@@ -120,7 +136,7 @@ def build(loaded: LoadedAssets, selectors: list[str], refresh: bool = False) -> 
                 raise
             fate = "is unchanged"
             if asset.runtime == "custom":
-                fate = "keeps its loader's rows; no record was written"
+                fate = "keeps what its loader wrote and is marked failed"
             raise ValueError(
                 f"{exc}\nfdp: {done} {past}, 1 failed ({asset.key} {fate}), "
                 f"{len(assets) - index - 1} not {past}"
@@ -151,6 +167,10 @@ def build_asset(
 ) -> tuple[int, int, float, list[str]]:
     label = loaded.label(asset)
     started_at = perf_counter()
+    if asset.runtime == "custom":
+        with db_connection() as conn:
+            conn.execute(STATE)
+            conn.execute(UNVALIDATED, [asset.key])
     result = produce(asset, label)
     with db_connection() as conn:
         conn.begin()
@@ -339,6 +359,10 @@ def builds(
     }
 
 
+def failed(state: dict[str, Build]) -> set[str]:
+    return {key for key, record in state.items() if record.code is None}
+
+
 def inputs(state: dict[str, Build], asset: Asset) -> str:
     parts = [
         f"{key}:{state[key].code}:{state[key].built_us}"
@@ -351,6 +375,7 @@ def inputs(state: dict[str, Build], asset: Asset) -> str:
 def stale(conn: duckdb.DuckDBPyConnection, loaded: LoadedAssets) -> dict[str, str]:
     state = builds(conn)
     tables = local_tables(conn)
+    broken = failed(state)
     reasons: dict[str, str] = {}
     for key in loaded.ordered_keys:
         asset = loaded.assets[key]
@@ -360,7 +385,7 @@ def stale(conn: duckdb.DuckDBPyConnection, loaded: LoadedAssets) -> dict[str, st
             reasons[key] = "no record" if key in tables else "new"
         elif state[key].code != asset.code:
             reasons[key] = "edited"
-        elif after := [d for d in asset.depends if d in reasons]:
+        elif after := [d for d in asset.depends if d in reasons or d in broken]:
             reasons[key] = f"after {after[0]}"
         elif state[key].inputs != inputs(state, asset):
             reasons[key] = "inputs changed"
@@ -380,7 +405,7 @@ def pull(conn: duckdb.DuckDBPyConnection, keys: set[str] | None) -> set[str]:
     except duckdb.Error as exc:
         wanted = ", ".join(sorted(keys or [])) or "the published build"
         reason = str(exc).split("\n")[0]
-        raise ValueError(f"Cannot copy {wanted} from {source()}: {reason}") from exc
+        raise OSError(f"Cannot copy {wanted} from {source()}: {reason}") from exc
     published = {
         key: (ddl, comment)
         for key, ddl, comment in conn.execute(
@@ -394,7 +419,8 @@ def pull(conn: duckdb.DuckDBPyConnection, keys: set[str] | None) -> set[str]:
     conn.execute(STATE)
     tables = set(local_tables(conn))
     synced = [row[0] for row in conn.execute("from _fdp.source").fetchall()]
-    if keys is None and tables:
+    resync = keys is None and bool(tables)
+    if resync:
         keys = tables
     elif tables and synced not in ([], [remote]):
         raise ValueError(
@@ -402,21 +428,22 @@ def pull(conn: duckdb.DuckDBPyConnection, keys: set[str] | None) -> set[str]:
             f"({synced[0]} -> {remote}): fdp pull "
             "(replaces every local table with the published one)"
         )
-    else:
-        conn.execute(SET_SOURCE_ID, [remote])
     pulled = set(published) if keys is None else keys & published.keys()
     local = [list(tables)]
     conn.begin()
+    conn.execute(SET_SOURCE_ID, [remote])
     conn.execute("delete from _fdp.builds where not list_contains(?, asset)", local)
     if records:
         conn.execute(f"{COPY_RECORDS} not list_contains(?, asset)", local)
-    conn.commit()
     for key in sorted(pulled):
+        if not resync:
+            conn.commit()
+            conn.begin()
         started_at = perf_counter()
         table = quote_table_key(key)
         ddl, comment = published[key]
         conn.execute(
-            f"begin; create schema if not exists {table.partition('.')[0]}; "
+            f"create schema if not exists {table.partition('.')[0]}; "
             f"drop table if exists {table}; {ddl}"
         )
         rows = conn.execute(f"insert into {table} from source.{table}").fetchall()
@@ -435,10 +462,9 @@ def pull(conn: duckdb.DuckDBPyConnection, keys: set[str] | None) -> set[str]:
         conn.execute("delete from _fdp.builds where asset = ?", [key])
         if records:
             conn.execute(f"{COPY_RECORDS} asset = ?", [key])
-        conn.execute("commit")
         seconds = perf_counter() - started_at
         print(f"pull {key}  {rows[0][0]:,} rows  {seconds:.1f}s", flush=True)
-    conn.execute(SET_SOURCE_ID, [remote])
+    conn.commit()
     conn.execute("detach source")
     return pulled
 
@@ -519,5 +545,9 @@ def pull_assets(loaded: LoadedAssets, selectors: list[str]) -> None:
         pulled = pull(conn, keys or None)
         if absent := keys - pulled:
             raise ValueError(f"Not in {source()}: {', '.join(sorted(absent))}")
+        kept = sorted(set() if keys else local_tables(conn).keys() - pulled)
+        for key in kept:
+            print(f"kept {key}  not in the published build")
+        verdict = f"{len(pulled)} pulled" + (f", {len(kept)} kept" if kept else "")
         left = len(pending(conn, loaded))
-        print(f"{len(pulled)} pulled" + (f", {left} stale: fdp build" if left else ""))
+        print(verdict + (f", {left} stale: fdp build" if left else ""))
