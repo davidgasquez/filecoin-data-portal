@@ -1,9 +1,5 @@
 -- asset.description = Solstice quarters with their on-chain bound FPV aggregate, share submission, and SWA gate check.
 
--- asset.depends = raw.riba_eth_logs
--- asset.depends = raw.riba_eth_logs_decoded
--- asset.depends = raw.solstice_deployments
-
 -- asset.column = quarter | Solstice quarter number (1 = activation quarter).
 -- asset.column = start_block | First epoch of the quarter.
 -- asset.column = end_block | Last epoch of the quarter.

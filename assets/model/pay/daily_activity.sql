@@ -1,10 +1,5 @@
 -- asset.description = Daily Filecoin Pay activity and payment run-rate snapshots.
 
--- asset.depends = model.network_daily_fevm_checkpoints
--- asset.depends = model.pay_rails
--- asset.depends = model.pay_payments
--- asset.depends = model.pay_rail_rate_intervals
-
 -- asset.column = date | UTC date.
 -- asset.column = active_payers | Payers with at least one active rail at end of day.
 -- asset.column = active_rails | Active rails at end of day.

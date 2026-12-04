@@ -1,7 +1,5 @@
 -- asset.description = PDP pieces with PieceCIDv2 sizes and add/removal lifecycle.
 
--- asset.depends = raw.riba_eth_logs_decoded
-
 -- asset.column = data_set_id | PDP data set identifier.
 -- asset.column = piece_id | Piece identifier within the data set.
 -- asset.column = piece_cid | PieceCIDv2 bytes as hex.
@@ -30,6 +28,7 @@
 -- asset.assert = leaf_count > 0
 -- asset.assert = leaf_count * 32 * 127 // 128 - raw_size_bytes between 0 and 31
 -- asset.assert = removed_ordinal is null or removed_ordinal > added_ordinal
+-- asset.unique = data_set_id, piece_id
 
 with logs as (
     select

@@ -4,9 +4,8 @@ import subprocess
 from dataclasses import dataclass
 
 import duckdb
-import httpx
 
-from fdp.assets import Asset, main_assets
+from fdp.assets import Asset, LoadedAssets
 
 ENV_VARS = {
     "access_key_id": "R2_ACCESS_KEY_ID",
@@ -28,7 +27,9 @@ class R2Config:
     cloudflare_zone_id: str
 
 
-def publish(assets: list[Asset], conn: duckdb.DuckDBPyConnection) -> None:
+def publish(
+    loaded: LoadedAssets, assets: list[Asset], conn: duckdb.DuckDBPyConnection
+) -> None:
     config = r2_config_from_env()
     conn.execute("install httpfs")
     conn.execute("load httpfs")
@@ -48,7 +49,7 @@ def publish(assets: list[Asset], conn: duckdb.DuckDBPyConnection) -> None:
         ],
     )
     publish_assets(conn, assets, config.bucket)
-    if {asset.key for asset in assets} == {asset.key for asset in main_assets()}:
+    if len(assets) == sum(a.schema == "main" for a in loaded.assets.values()):
         prune_exports(config, {f"{asset.name}.parquet" for asset in assets})
     purge_cache(config)
 
@@ -108,6 +109,8 @@ def aws(config: R2Config, *args: str) -> str:
 
 
 def purge_cache(config: R2Config) -> None:
+    import httpx
+
     response = httpx.post(
         "https://api.cloudflare.com/client/v4/zones/"
         f"{config.cloudflare_zone_id}/purge_cache",

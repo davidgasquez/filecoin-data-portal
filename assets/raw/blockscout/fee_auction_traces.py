@@ -1,9 +1,5 @@
 # asset.description = Blockscout call traces of Filecoin Pay fee-auction candidates.
 
-# asset.depends = raw.contracts_registry
-# asset.depends = raw.riba_eth_logs
-# asset.depends = raw.solstice_deployments
-
 # asset.materialization = custom
 # asset.keep_existing_on_failure = true
 

@@ -1,8 +1,5 @@
 -- asset.description = Effective (payer, operator) attribution spans per ServiceOrchestrator, from SRA registry events.
 
--- asset.depends = raw.riba_eth_logs_decoded
--- asset.depends = raw.solstice_deployments
-
 -- asset.column = payer | Rail payer address.
 -- asset.column = operator | Rail operator address.
 -- asset.column = orchestrator | ServiceOrchestrator identity address credited in the span.

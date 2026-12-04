@@ -1,5 +1,5 @@
 # asset.description = Daily USDFC circulating supply on Filecoin from DefiLlama.
-# https://stablecoins.llama.fi/stablecoin/248
+#   https://stablecoins.llama.fi/stablecoin/248
 
 # asset.materialization = dataframe
 # asset.keep_existing_on_failure = true

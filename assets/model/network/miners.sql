@@ -1,10 +1,5 @@
 -- asset.description = Miner power and lifetime activity.
 
--- asset.depends = model.network_daily_miner_power
--- asset.depends = model.network_daily_miner_sector_lifecycle
--- asset.depends = model.network_daily_miner_block_rewards
--- asset.depends = model.network_miner_market_deal_activity
-
 -- asset.column = miner_id | Filecoin storage provider actor id address.
 -- asset.column = raw_power_tibs | Current raw byte power, in tebibytes.
 -- asset.column = quality_adjusted_power_tibs | Current quality adjusted power, in tebibytes.
@@ -30,8 +25,8 @@ with current_power as (
         raw_power_tibs,
         quality_adjusted_power_tibs,
         has_power
-    from model.network_daily_miner_power
-    where date = (select max(date) from model.network_daily_miner_power)
+    from raw.lily_daily_miner_power
+    where date = (select max(date) from raw.lily_daily_miner_power)
 ),
 sector_activity as (
     select
@@ -39,7 +34,7 @@ sector_activity as (
         min(date) as first_sector_activity_date,
         max(date) as last_sector_activity_date,
         true as has_sector_activity
-    from model.network_daily_miner_sector_lifecycle
+    from raw.lily_daily_miner_sector_lifecycle
     group by 1
 ),
 reward_activity as (
@@ -47,7 +42,7 @@ reward_activity as (
         miner_id,
         sum(block_rewards_fil) as total_block_rewards_fil,
         sum(unobservable_win_count) as unobservable_win_count
-    from model.network_daily_miner_block_rewards
+    from raw.lily_daily_miner_block_rewards
     group by 1
 ),
 market_deal_activity as (
@@ -56,10 +51,10 @@ market_deal_activity as (
         first_market_deal_start_at,
         last_market_deal_start_at,
         true as has_market_deals
-    from model.network_miner_market_deal_activity
+    from raw.lily_miner_market_deal_activity
 ),
 miner_ids as (
-    select distinct miner_id from model.network_daily_miner_sector_lifecycle
+    select distinct miner_id from raw.lily_daily_miner_sector_lifecycle
     union
     select miner_id from current_power
     union

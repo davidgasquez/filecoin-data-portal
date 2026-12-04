@@ -32,24 +32,22 @@ jobs:
         with:
           enable-cache: false
 
-      - name: Check assets
-        run: uv run fdp check
+      - name: Refresh sources
+        env:
+          FDP_SOURCE: ""
+        run: uv run fdp refresh raw
 
-      - name: Materialize
-        run: uv run fdp materialize
-
-      - name: Verify status
-        run: uv run fdp status
-
-      - name: Run data tests
-        run: uv run fdp test
+      - name: Build
+        env:
+          FDP_SOURCE: ""
+        run: uv run fdp build
 
       - name: Export public DuckDB
-        run: uv run fdp export --out build/fdp.duckdb
+        run: uv run fdp export
 
       - name: Publish to R2
         if: github.ref == 'refs/heads/main'
-        run: uv run fdp publish r2
+        run: uv run fdp publish
 
       - name: Publish DuckDB snapshot
         if: github.ref == 'refs/heads/main'
@@ -59,6 +57,18 @@ jobs:
           AWS_REQUEST_CHECKSUM_CALCULATION: WHEN_REQUIRED
         run: |
           aws s3 cp build/fdp.duckdb "s3://$R2_BUCKET/fdp.duckdb" \
+            --endpoint-url "https://$R2_ACCOUNT_ID.r2.cloudflarestorage.com" \
+            --region auto --no-progress --cache-control no-cache
+
+      - name: Publish dev snapshot
+        if: github.ref == 'refs/heads/main'
+        continue-on-error: true
+        env:
+          AWS_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+          AWS_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+          AWS_REQUEST_CHECKSUM_CALCULATION: WHEN_REQUIRED
+        run: |
+          aws s3 cp fdp.duckdb "s3://$R2_BUCKET/dev/latest.duckdb" \
             --endpoint-url "https://$R2_ACCOUNT_ID.r2.cloudflarestorage.com" \
             --region auto --no-progress --cache-control no-cache
 

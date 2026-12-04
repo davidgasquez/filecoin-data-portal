@@ -1,9 +1,5 @@
 -- asset.description = Daily service stream rewards earned and claimed per ServiceOrchestrator and payout wallet.
 
--- asset.depends = raw.lily_reward_earnings
--- asset.depends = raw.lily_reward_claims
--- asset.depends = raw.riba_eth_logs_decoded
-
 -- asset.column = date | UTC date of the executed tipset.
 -- asset.column = orchestrator | ServiceOrchestrator identity address; NULL when the wallet's owner is unknown or ambiguous.
 -- asset.column = wallet | Payout wallet (0x address, or actor address when it has none).

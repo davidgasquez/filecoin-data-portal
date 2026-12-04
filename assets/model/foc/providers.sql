@@ -1,8 +1,5 @@
 -- asset.description = PDP service providers and PoRep Market storage provider registrations.
 
--- asset.depends = raw.riba_eth_logs_decoded
--- asset.depends = raw.rpc_providers
-
 -- asset.column = provider_type | Provider registry type (pdp or porep).
 -- asset.column = registry_address | Registry contract address that namespaces provider_id.
 -- asset.column = provider_id | PDP registry identifier or PoRep storage provider actor ID.
@@ -56,6 +53,7 @@
 -- asset.not_null = provider_type
 -- asset.not_null = registry_address
 -- asset.not_null = provider_id
+-- asset.unique = provider_type, registry_address, provider_id
 
 with params as (
     select 1598306400 as genesis_timestamp

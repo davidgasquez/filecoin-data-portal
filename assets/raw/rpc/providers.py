@@ -1,8 +1,5 @@
 # asset.description = PDP provider registry snapshots and endorsements.
 
-# asset.depends = raw.contracts_registry
-# asset.depends = raw.riba_eth_logs_decoded
-
 # asset.materialization = dataframe
 # asset.keep_existing_on_failure = true
 

@@ -1,5 +1,5 @@
 # asset.description = Daily Filecoin TVL per DefiLlama protocol.
-# https://api.llama.fi/protocol/{slug}
+#   https://api.llama.fi/protocol/{slug}
 
 # asset.materialization = dataframe
 # asset.keep_existing_on_failure = true
@@ -17,6 +17,7 @@
 # asset.assert = tvl_usd >= 0
 # asset.assert = tvl_fil >= 0
 # asset.assert = cast(snapshot_at as date) = date
+# asset.unique = date, protocol
 
 import datetime as dt
 

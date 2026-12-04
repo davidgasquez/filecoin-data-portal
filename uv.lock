@@ -468,6 +468,19 @@ wheels = [
 ]
 
 [[package]]
+name = "duckdb-cli"
+version = "2.0.0"
+source = { registry = "https://pypi.org/simple" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/7d/ce/a17ff6bbcdae37add380c8494cdfdc867500f7125129283467654cdb1a65/duckdb_cli-2.0.0-py3-none-macosx_12_0_arm64.whl", hash = "sha256:5e9cae552f9dd3869af10587115fad09aa66565ae8f818a937c3224585d99e4c", size = 19173464, upload-time = "2026-11-05T17:56:20.613Z" },
+    { url = "https://files.pythonhosted.org/packages/27/ef/18f71d384be291927dae51e1d787234c9560011e358606e5c67b6aecdc6d/duckdb_cli-2.0.0-py3-none-macosx_12_0_x86_64.whl", hash = "sha256:2ad273e8152bfdd98de56aa6e56b78bac22fea497ec948e621aed93e54ff98ba", size = 21475591, upload-time = "2026-11-05T17:56:24.067Z" },
+    { url = "https://files.pythonhosted.org/packages/d2/19/afc598497a5413658be7611a3b51c1dbd4893d0dcb816f8198b7adb56e7a/duckdb_cli-2.0.0-py3-none-manylinux_2_17_aarch64.manylinux2014_aarch64.whl", hash = "sha256:407ed63d6bf84990e7ddcc6d03fa32f8554edb0b00db392a59bb70df2cfb6cb6", size = 22279244, upload-time = "2026-11-05T17:56:27.808Z" },
+    { url = "https://files.pythonhosted.org/packages/0c/4e/23b9734e839eef5f004b3b533f52fcd0ad8f1b9b8ae1b30f4c02a4678b19/duckdb_cli-2.0.0-py3-none-manylinux_2_17_x86_64.manylinux2014_x86_64.whl", hash = "sha256:3bc5fc0cdf0736270cc9e88bea6d16bc01c3a093f504a52557af100693202dbf", size = 24390214, upload-time = "2026-11-05T17:56:31.017Z" },
+    { url = "https://files.pythonhosted.org/packages/f5/43/b514da6b21901c5948842838a560da9d76dfb56f707952c8957da16223ef/duckdb_cli-2.0.0-py3-none-win_amd64.whl", hash = "sha256:9eaa122d91d17ec595df884a56880bb6e0496a1750b20824338dc492b8977d9e", size = 19604623, upload-time = "2026-11-05T17:56:34.532Z" },
+    { url = "https://files.pythonhosted.org/packages/c8/71/a803ba5974586375390545857fbf5fab29154253520cf5af1d1f642192f5/duckdb_cli-2.0.0-py3-none-win_arm64.whl", hash = "sha256:b04bc39f508ddcfe05afc5a36b0ec206f8e3959340bef5408224f57460472896", size = 18198163, upload-time = "2026-11-05T17:56:37.553Z" },
+]
+
+[[package]]
 name = "eth-abi"
 version = "6.0.0"
 source = { registry = "https://pypi.org/simple" }
@@ -606,6 +619,7 @@ dependencies = [
 
 [package.dev-dependencies]
 dev = [
+    { name = "duckdb-cli" },
     { name = "prek" },
     { name = "ruff" },
     { name = "ty" },
@@ -628,6 +642,7 @@ requires-dist = [
 
 [package.metadata.requires-dev]
 dev = [
+    { name = "duckdb-cli", specifier = ">=2.0.0" },
     { name = "prek", specifier = ">=0.5.7" },
     { name = "ruff", specifier = ">=0.17.3" },
     { name = "ty", specifier = ">=0.0.93" },

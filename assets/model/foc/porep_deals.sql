@@ -1,7 +1,5 @@
 -- asset.description = PoRep Market deals on V1 and V2 with lifecycle events and linked Filecoin Pay rails.
 
--- asset.depends = raw.riba_eth_logs_decoded
-
 -- asset.column = market_version | PoRep Market release line (v1 or v2).
 -- asset.column = market_address | PoRep Market proxy address.
 -- asset.column = deal_id | Deal identifier, unique per market address.
@@ -37,6 +35,7 @@
 -- asset.not_null = created_at
 -- asset.assert = market_version = 'v2' or payment_activated_at is null
 -- asset.assert = market_version = 'v1' or v1_completed_at is null
+-- asset.unique = market_address, deal_id
 
 with events as (
     select

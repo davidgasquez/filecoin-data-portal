@@ -1,13 +1,5 @@
 -- asset.description = Daily Dealbot check outcomes and onchain PDP proving per service provider. Check types with no observations for a provider and date are NULL.
 
--- asset.depends = raw.probelab_storage_checks
--- asset.depends = raw.probelab_retrieval_checks
--- asset.depends = raw.probelab_pull_checks
--- asset.depends = raw.probelab_sampled_retrieval_checks
--- asset.depends = raw.riba_eth_logs
--- asset.depends = raw.riba_eth_logs_decoded
--- asset.depends = model.foc_data_sets
-
 -- asset.column = date | UTC date.
 -- asset.column = provider_id | Service provider registry identifier; null when a Dealbot check did not record it.
 -- asset.column = storage_checks | Data storage checks that finished as created or failed.
@@ -47,7 +39,6 @@
 -- asset.column = sampled_ipni_success_rate | sampled_ipni_successes over sampled_ipni_checks.
 -- asset.column = sampled_block_fetch_success_rate | sampled_block_fetch_successes over sampled_block_fetch_checks.
 -- asset.column = proving_fault_rate | proving_periods_faulted over proving_periods_closed.
-
 
 with storage as (
     select

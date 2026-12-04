@@ -1,9 +1,5 @@
 -- asset.description = Sparse FWSS data set storage states and piece flows.
 
--- asset.depends = model.foc_pieces
--- asset.depends = raw.riba_eth_logs_decoded
--- asset.depends = model.network_daily_fevm_checkpoints
-
 -- asset.not_null = date
 -- asset.not_null = data_set_id
 -- asset.not_null = stored_pieces

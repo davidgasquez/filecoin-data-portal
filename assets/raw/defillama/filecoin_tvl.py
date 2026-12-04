@@ -1,6 +1,6 @@
 # asset.description = Daily Filecoin DeFi TVL from DefiLlama.
-# Excludes liquid staking and double counted TVL.
-# https://api.llama.fi/v2/historicalChainTvl/Filecoin
+#   Excludes liquid staking and double counted TVL.
+#   https://api.llama.fi/v2/historicalChainTvl/Filecoin
 
 # asset.materialization = dataframe
 # asset.keep_existing_on_failure = true

@@ -1,15 +1,5 @@
 -- asset.description = Daily warm storage billing and inventory, and cold storage PoRep Market V2 activity.
 
--- asset.depends = model.network_daily_fevm_checkpoints
--- asset.depends = model.pay_rail_rate_intervals
--- asset.depends = model.foc_data_sets
--- asset.depends = model.foc_daily_data_set_storage
--- asset.depends = raw.riba_eth_logs
--- asset.depends = raw.riba_eth_logs_decoded
--- asset.depends = model.foc_providers
--- asset.depends = model.foc_porep_deals
--- asset.depends = model.pay_payments
-
 -- asset.column = date | UTC date.
 -- asset.column = warm_storage_billing_payers | Payers with at least one data set billing at a positive PDP rail rate at end of day.
 -- asset.column = warm_storage_billing_data_sets | Data sets billing at a positive PDP rail rate at end of day.

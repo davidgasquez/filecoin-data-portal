@@ -1,5 +1,4 @@
 -- asset.description = Daily Filecoin block rewards minted and allocated across observable tipsets.
--- asset.depends = model.network_block_rewards_by_height
 
 -- asset.column = date | UTC date.
 -- asset.column = blocks_mined | Known blocks mined on the date.
@@ -39,6 +38,6 @@ select
     coalesce(
         sum(network_win_count) filter (where reward_source = 'unobservable'), 0
     ) as unobservable_win_count
-from model.network_block_rewards_by_height
+from raw.lily_block_rewards_by_height
 group by 1
 order by date desc

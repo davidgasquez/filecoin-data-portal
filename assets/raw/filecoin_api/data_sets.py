@@ -1,5 +1,5 @@
 # asset.description = Current Warm Storage data set snapshot from the Filecoin API.
-# https://api.filecoin.io/openapi.json
+#   https://api.filecoin.io/openapi.json
 
 # asset.materialization = dataframe
 # asset.keep_existing_on_failure = true
