@@ -39,8 +39,8 @@ A derived asset is stale when:
 Sources never run on their own, and the status view prints the command that updates one:
 
 - `edited`: the file changed since the last refresh (`fdp refresh`). Its consumers stay current until it is refreshed or pulled
-- `stale`, with `inputs changed`: a source it reads was refreshed or pulled since (`fdp refresh`). `fdp build` leaves it alone
-- `failed`: a custom source whose last refresh did not finish: its loader stopped, was killed, or a test failed. The table may hold rows no test has seen, so nothing that reads it is built until `fdp refresh` succeeds or `fdp pull` replaces it
+- `stale`: a source it reads was refreshed or pulled since (`inputs changed`: `fdp refresh`), or is `failed` (`after <source>`: refresh that one first). `fdp build` leaves it alone
+- `failed`: a custom source whose last refresh did not finish (a record with no `code`): its loader stopped, was killed, or a test failed. The table may hold rows no test has seen, so nothing that reads it is built until `fdp refresh` succeeds or `fdp pull` replaces it. A loader that stops before it creates its table leaves the source `new`
 - `untracked`: a table without a record. Trusted, age unknown
 - `new`: no table and no record (`fdp pull`, or `fdp refresh` when `FDP_SOURCE` is empty)
 
@@ -61,14 +61,14 @@ A table without an asset file is an `orphan`: shown, never dropped, and an asset
 - With no selector it leaves `published` assets alone, so a small checkout stays small: they are built when named, or when a build needs them as stale inputs
 - Each asset is replaced, described, validated, tested and recorded in one transaction. A failure rolls it back: the previous table, comments and record stay. A custom source is the exception: it keeps what its loader wrote and becomes `failed`
 - Inputs that are missing locally are copied from the published build first, one line per table, never replacing a local table. Inputs that are missing there too are an error naming each table and the command that gets it
-- `fdp build` and `fdp refresh` stop before running anything when an asset reads a `failed` source, with the `fdp refresh` that fixes it
+- `fdp build` and `fdp refresh` stop before running anything when an asset reads a `failed` source, with the `fdp refresh` that fixes it. A missing input that arrives `failed` from the published build stops them the same way
 - `fdp refresh` ends by counting the stale assets: `fdp build` builds them
 
 ## Published build
 
 `https://data.filecoindataportal.xyz/dev/latest.duckdb` is the working database of the daily pipeline (`raw`, `model`, `main` and `_fdp.builds`), rebuilt from scratch and overwritten every day: a development snapshot with no stability guarantees. The public contract stays the `main`-only `https://data.filecoindataportal.xyz/fdp.duckdb` and the Parquet files.
 
-A local database copies from one snapshot at a time. Once the published build has changed, copying a missing input and `fdp pull SELECTOR` fail with one line that ends in `fdp pull (replaces every local table with the published one)`.
+A local database copies from one snapshot at a time. Once the published build has changed, copying a table from it (a missing input, or `fdp pull SELECTOR`) fails with one line that ends in `fdp pull (replaces every local table with the published one)`.
 
 Without a selector `fdp pull` re-syncs in one transaction: every local table the published build has is replaced, or none is. A local table the published build does not have is listed as `kept` and left as it is: an asset only this checkout has, or one the published build no longer has (an `orphan` once its file is gone).
 

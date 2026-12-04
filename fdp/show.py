@@ -5,7 +5,7 @@ import duckdb
 
 from fdp.api import db_connection, default_db_path, local_tables, source
 from fdp.assets import Asset, LoadedAssets, inherited, select
-from fdp.build import Build, builds, data_tests, inputs, pending
+from fdp.build import Build, builds, data_tests, failed, inputs, pending
 
 STATES = ("ok", "failed", "stale", "new", "edited", "orphan", "untracked", "published")
 EMPTY = (
@@ -84,15 +84,17 @@ def asset_status(
 ) -> tuple[str, str]:
     key = asset.key
     fix = f"source: fdp refresh {key}"
-    if key in state and state[key].code is None:
-        return "failed", f"last refresh did not finish, {fix}"
     if key not in tables:
         if key in state:
             return "published", ""
         verb = "pull" if source() else "refresh"
         return "new", f"source: fdp {verb} {key}" if asset.source else "never built"
+    if key in state and state[key].code is None:
+        return "failed", f"last refresh did not finish, {fix}"
     if key in reasons:
         return "stale", reasons[key]
+    if after := sorted(failed(state).intersection(asset.depends)):
+        return "stale", f"after {after[0]}"
     if key not in state:
         return "untracked", ""
     if state[key].code != asset.code:

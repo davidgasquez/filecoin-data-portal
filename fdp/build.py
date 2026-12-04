@@ -35,7 +35,7 @@ STATE = (
     "seconds double, rows bigint); create table if not exists _fdp.source (id text)"
 )
 SET_SOURCE_ID = "create or replace table _fdp.source as select ?::text as id"
-COPY_RECORDS = "insert into _fdp.builds from source._fdp.builds where"
+COPY_RECORDS = "insert or ignore into _fdp.builds from source._fdp.builds where"
 UNVALIDATED = (
     "insert into _fdp.builds (asset, built_at) values (?, now()) "
     "on conflict do update set code = null"
@@ -80,7 +80,7 @@ def build(loaded: LoadedAssets, selectors: list[str], refresh: bool = False) -> 
             keys = with_inputs(loaded, keys, set(stale(conn, loaded)))
         assets = [loaded.assets[key] for key in loaded.ordered_keys if key in keys]
         tables = local_tables(conn).keys()
-        broken = failed(builds(conn)) & tables - keys
+        broken = failed(builds(conn)) - keys
         for asset in assets:
             if orphans := sorted(asset.names & tables - loaded.assets.keys()):
                 raise ValueError(
@@ -93,7 +93,7 @@ def build(loaded: LoadedAssets, selectors: list[str], refresh: bool = False) -> 
                     f"failed: fdp refresh {' '.join(unsafe)}"
                 )
         needed = {d for a in assets for d in a.depends} - keys - tables
-        resumable = {a.key for a in assets if a.source and a.key in a.names} - tables
+        resumable = {a.key for a in assets if a.source and a.reads_itself} - tables
         copied: set[str] = set()
         if needed or resumable:
             try:
@@ -113,6 +113,11 @@ def build(loaded: LoadedAssets, selectors: list[str], refresh: bool = False) -> 
             )
             where = f"not in {source()}" if source() else "FDP_SOURCE is empty"
             raise ValueError(f"Missing inputs, {where}: {missing}")
+        if unsafe := sorted(failed(builds(conn)) & needed):
+            raise ValueError(
+                f"{', '.join(unsafe)} failed its last refresh in {source()}: "
+                f"fdp refresh {' '.join(unsafe)}"
+            )
         before = dict(conn.execute(COLUMNS).fetchall())
 
     width = max((len(asset.key) for asset in assets), default=0)
@@ -132,6 +137,9 @@ def build(loaded: LoadedAssets, selectors: list[str], refresh: bool = False) -> 
                         print(f"{again}kept: {reason}", flush=True)
                         continue
             print(f"{again}FAIL", flush=True)
+            if asset.runtime == "custom":
+                with suppress(duckdb.Error), db_connection() as conn:
+                    conn.execute(UNVALIDATED, [asset.key])
             if not isinstance(exc, (ValueError, OSError, duckdb.Error)):
                 raise
             fate = "is unchanged"
@@ -350,12 +358,14 @@ def builds(
     ).fetchall():
         return {}
     table = f"{database}._fdp.builds" if database else "_fdp.builds"
+    tables = local_tables(conn, database)
     return {
         asset: Build(*build)
         for asset, *build in conn.execute(
             "select asset, code, inputs, epoch_us(built_at), "
             f"timezone('UTC', built_at), rows from {table}"
         ).fetchall()
+        if build[0] or asset in tables
     }
 
 
@@ -401,20 +411,22 @@ def pull(conn: duckdb.DuckDBPyConnection, keys: set[str] | None) -> set[str]:
     if not source():
         return set()
     try:
-        conn.execute(f"attach {quote_literal(source())} as source (read_only)")
+        conn.execute(
+            f"attach or replace {quote_literal(source())} as source (read_only)"
+        )
+        published = {
+            key: (ddl, comment)
+            for key, ddl, comment in conn.execute(
+                "select schema_name || '.' || table_name, sql, comment "
+                "from duckdb_tables() where database_name = 'source' "
+                "and schema_name != '_fdp'"
+            ).fetchall()
+        }
+        records = builds(conn, "source")
     except duckdb.Error as exc:
         wanted = ", ".join(sorted(keys or [])) or "the published build"
         reason = str(exc).split("\n")[0]
         raise OSError(f"Cannot copy {wanted} from {source()}: {reason}") from exc
-    published = {
-        key: (ddl, comment)
-        for key, ddl, comment in conn.execute(
-            "select schema_name || '.' || table_name, sql, comment "
-            "from duckdb_tables() where database_name = 'source' "
-            "and schema_name != '_fdp'"
-        ).fetchall()
-    }
-    records = builds(conn, "source")
     remote = str(max((record.built_at for record in records.values()), default=""))
     conn.execute(STATE)
     tables = set(local_tables(conn))
@@ -422,19 +434,22 @@ def pull(conn: duckdb.DuckDBPyConnection, keys: set[str] | None) -> set[str]:
     resync = keys is None and bool(tables)
     if resync:
         keys = tables
-    elif tables and synced not in ([], [remote]):
+    pulled = set(published) if keys is None else keys & published.keys()
+    changed = bool(tables) and not resync and synced not in ([], [remote])
+    if changed and pulled:
         raise ValueError(
             "The published build changed since this database last pulled from it "
             f"({synced[0]} -> {remote}): fdp pull "
             "(replaces every local table with the published one)"
         )
-    pulled = set(published) if keys is None else keys & published.keys()
     local = [list(tables)]
     conn.begin()
-    conn.execute(SET_SOURCE_ID, [remote])
-    conn.execute("delete from _fdp.builds where not list_contains(?, asset)", local)
-    if records:
-        conn.execute(f"{COPY_RECORDS} not list_contains(?, asset)", local)
+    if not changed:
+        conn.execute(SET_SOURCE_ID, [remote])
+        absent = "not list_contains(?, asset) and code is not null"
+        conn.execute(f"delete from _fdp.builds where {absent}", local)
+        if records:
+            conn.execute(f"{COPY_RECORDS} {absent}", local)
     for key in sorted(pulled):
         if not resync:
             conn.commit()
@@ -485,13 +500,14 @@ def check(loaded: LoadedAssets) -> None:
                 continue
             try:
                 conn.execute(f"attach {quote_literal(origin)} as {alias} (read_only)")
+                state = builds(conn, alias)
+                found = local_tables(conn, alias).keys() & tabled - seeds.keys()
             except duckdb.Error as exc:
                 if alias == "local":
                     raise
                 notes.append(f"cannot open {origin}: {str(exc).partition('\n')[0]}")
                 continue
-            state = builds(conn, alias)
-            for key in local_tables(conn, alias).keys() & tabled - seeds.keys():
+            for key in found:
                 edited = key in state and state[key].code != loaded.assets[key].code
                 causes[key] = "was edited since it was built" if edited else ""
                 if loaded.assets[key].source or not edited:

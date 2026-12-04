@@ -49,6 +49,7 @@ class Asset:
     keep_existing_on_failure: bool
     depends: tuple[str, ...]
     names: frozenset[str]
+    reads_itself: bool
     aliases: frozenset[str]
     description: str | None
     columns: tuple[AssetColumn, ...]
@@ -135,6 +136,7 @@ def asset_from_path(
         keep_existing_on_failure="keep_existing_on_failure" in metadata,
         depends=tuple(sorted(names & keys - {key})),
         names=names,
+        reads_itself=key in REFERENCE_RE.findall(body),
         aliases=frozenset(ALIAS_RE.findall(body.lower())),
         description=single(metadata, "description", label),
         columns=parse_columns(metadata.get("column", []), label),
