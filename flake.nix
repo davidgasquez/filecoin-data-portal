@@ -33,9 +33,9 @@
           UV_PYTHON = "${pkgs.python314}/bin/python3.14";
           UV_PYTHON_DOWNLOADS = "never";
 
-          # Binary Python wheels (DuckDB, PyArrow, etc.) need the C++ runtime.
+          # Binary Python wheels (DuckDB, PyArrow, NumPy, etc.) need the C++ runtime and zlib.
           shellHook = ''
-            export LD_LIBRARY_PATH="${pkgs.lib.makeLibraryPath [ pkgs.stdenv.cc.cc.lib ]}''${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
+            export LD_LIBRARY_PATH="${pkgs.lib.makeLibraryPath [ pkgs.stdenv.cc.cc.lib pkgs.zlib ]}''${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
           '';
         };
       });
