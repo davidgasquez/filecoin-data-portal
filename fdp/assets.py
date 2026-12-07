@@ -235,13 +235,12 @@ def extract_metadata_lines(source: str, prefix: str) -> tuple[list[str], list[st
     for index, line in enumerate(source_lines):
         stripped = line.lstrip()
         if not stripped:
+            metadata_lines.append("")
             continue
         if stripped.startswith("#!") and not metadata_lines:
             continue
         if stripped.startswith(prefix):
-            content = stripped.removeprefix(prefix).lstrip()
-            if content:
-                metadata_lines.append(content)
+            metadata_lines.append(stripped.removeprefix(prefix).strip())
             continue
         body_start = index
         break
@@ -254,6 +253,9 @@ def parse_metadata_lines(lines: list[str], path: Path) -> dict[str, list[str]]:
     current_key: str | None = None
 
     for line in lines:
+        if not line:
+            current_key = None
+            continue
         if line.startswith("asset."):
             match = METADATA_LINE_RE.fullmatch(line)
             if match is None:
