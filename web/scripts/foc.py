@@ -532,6 +532,8 @@ def build(source: str, out: Path) -> None:
             epoch(removed_at)::bigint as removed_at from service_orchestrators"""),
             "quarters": w.rows("""select quarter, start_block, end_block, posting_start_block, verification_start_block,
             bound_block, as_of_block, is_bound, bound_volume_atto_usd::varchar as bound_volume,
+            volume_as_of_block, is_volume_complete, orchestrators, calculated_volume_atto_usd::varchar as calculated_volume,
+            posting_orchestrators, posted_volume_atto_usd::varchar as posted_volume,
             epoch(shares_submitted_at)::bigint as shares_submitted_at, share_recipients,
             shares_total_atto_usd::varchar as shares_total, epoch(gate_checked_at)::bigint as gate_checked_at, gate_passed, gate_steps,
             gate_threshold_atto_usd::varchar as gate_threshold from service_quarters order by quarter desc"""),
