@@ -5,11 +5,12 @@ name: Website
 # - preview: push or dispatch on portal-migration -> isolated portal and explorer preview Workers (workers.dev)
 # - production: main AND vars.FDP_PRODUCTION_DEPLOY == 'true' -> apex and foc.filecoindataportal.xyz
 # Anything else only builds and tests. web/old (archive) is excluded and never rebuilt here.
+# main builds only after a successful Pipeline (or dispatch), so site code never runs ahead of the snapshot.
 
 on:
   workflow_dispatch: {}
   push:
-    branches: [main, portal-migration]
+    branches: [portal-migration]
     paths:
       - "web/**"
       - "!web/old/**"
