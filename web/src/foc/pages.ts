@@ -541,16 +541,13 @@ export function solstice(x: Row): Page {
     description: 'Mainnet Solstice ServiceOrchestrators and quarterly Filecoin Pay Volume.',
     html: `${head({ title: 'Solstice', meta: [tag('Mainnet · chain ID 314')], lede: 'ServiceOrchestrators post quarterly Filecoin Pay Volume (FPV). Once bound, the aggregate is checked against a gate threshold and shares are submitted. Volumes are provisional until bound.' })}
     <nav class="foc-sub" aria-label="Solstice sections"><a href="#quarter-summary">Quarter aggregates</a> · <a href="#volume-by-orchestrator">Volume by orchestrator</a> · <a href="#attributed-payments">Daily attributed payments</a> · <a href="#rewards">Rewards</a></nav>
-    ${section('Quarter aggregates', quarters.map(q => {
-      const rows = oq.filter(r => String(r.quarter) === String(q.quarter)), total = quarter.totals(rows)
-      return `<div id="q${esc(q.quarter)}"><h3 class="foc-h3"><a href="#q${esc(q.quarter)}">Q${esc(q.quarter)}</a> · ${blockDate(q.start_block)} to ${blockDate(q.end_block)} (UTC)</h3>
+    ${section('Quarter aggregates', quarters.map(q => `<div id="q${esc(q.quarter)}"><h3 class="foc-h3"><a href="#q${esc(q.quarter)}">Q${esc(q.quarter)}</a> · ${blockDate(q.start_block)} to ${blockDate(q.end_block)} (UTC)</h3>
         ${figures([
-          ['Calculated FPV', fusd(total.calculated), `${count(total.orchestrators)} published orchestrators · ${rows.length && rows.every(r => r.is_complete) ? 'complete' : 'partial coverage'}`],
-          ['Posted FPV', total.posts ? fusd(total.posted) : total.orchestrators ? '<span class="null">Not posted</span>' : unknown, `${count(total.posts)} of ${count(total.orchestrators)} published orchestrators posted${total.posts < total.orchestrators ? ' · partial postings' : ''}`],
+          ['Calculated FPV', fusd(q.calculated_volume), `${q.orchestrators == null ? unknown : plural(Number(q.orchestrators), 'orchestrator')} · ${q.is_volume_complete ? 'complete' : 'partial coverage'}`],
+          ['Posted FPV', q.posted_volume != null ? fusd(q.posted_volume) : q.orchestrators ? '<span class="null">Not posted</span>' : unknown, `${q.posting_orchestrators == null ? unknown : plural(Number(q.posting_orchestrators), 'orchestrator')} posted${Number(q.posting_orchestrators) < Number(q.orchestrators) ? ' · partial postings' : ''}`],
           ['Bound FPV', q.is_bound ? fusd(q.bound_volume) : '<span class="null">Not bound</span>'],
         ])}
-        <p class="foc-sub">${esc(quarter.phase(q))} · Observed through block ${count(q.as_of_block)} (${epochTime(q.as_of_block) ?? 'unknown time'} UTC).</p></div>`
-    }).join(''), { id: 'quarter-summary', sub: 'Calculated = sum of published recomputed FPV; unknown if any orchestrator value is missing. Posted = sum of observed VolumePosted amounts, before corrections; absent posts are not zero. Coverage and totals are provisional, not a prospective gate prediction.' })}
+        <p class="foc-sub">${esc(quarter.phase(q))} · Observed through block ${count(q.as_of_block)} (${epochTime(q.as_of_block) ?? 'unknown time'} UTC).</p></div>`).join(''), { id: 'quarter-summary', sub: 'Calculated = sum of recomputed FPV over orchestrators admitted at the quarter end; unknown if any value is missing. Posted = sum of observed VolumePosted amounts, before corrections; absent posts are not zero. Coverage and totals are provisional, not a prospective gate prediction.' })}
     ${section('Quarters', table({
       caption: 'Solstice quarters', rows: quarters, prefix: 'quarters',
       cols: [
@@ -559,6 +556,7 @@ export function solstice(x: Row): Page {
         { label: 'Phase', html: quarter.phase },
         { label: 'Observed through', html: (r) => r.as_of_block == null ? '<span class="null">Unknown</span>' : `block ${count(r.as_of_block)} <span class="meta">${epochTime(r.as_of_block) ?? 'unknown time'} UTC</span>` },
         { label: 'Binds at', html: (r) => blockDate(r.bound_block) },
+        { label: 'Calculated FPV', num: true, html: (r) => fusd(r.calculated_volume) },
         { label: 'Bound FPV', num: true, html: (r) => r.is_bound ? fusd(r.bound_volume) : '<span class="null">Not bound</span>' },
         { label: 'Gate', html: gate, wrap: true },
         { label: 'Shares', wrap: true, html: (r) => r.shares_submitted_at == null ? '<span class="null">No event (all-zero submissions emit none)</span>' : `${fusd(r.shares_total)} · ${count(r.share_recipients)} recipients · ${date(r.shares_submitted_at)}` },

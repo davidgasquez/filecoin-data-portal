@@ -203,7 +203,7 @@ test('orchestrator pages chart exact daily rewards as FIL flows', () => {
 test('Solstice amounts remain exact atto strings and missing states stay null', () => {
   const data = readFoc('solstice.json')
   for (const row of [...data.quarters, ...data.orchestrator_quarters]) {
-    for (const key of ['bound_volume', 'shares_total', 'gate_threshold', 'volume', 'stablecoin_volume', 'fil_volume', 'posted_volume', 'reported_volume', 'fil_pending_atto_fil']) {
+    for (const key of ['bound_volume', 'calculated_volume', 'shares_total', 'gate_threshold', 'volume', 'stablecoin_volume', 'fil_volume', 'posted_volume', 'reported_volume', 'fil_pending_atto_fil']) {
       if (row[key] != null) assert.match(row[key], /^-?\d+$/, key)
     }
     if (!row.is_bound) assert.equal(row.bound_volume, null)
