@@ -156,21 +156,25 @@ def parse_header(
     lines = text.splitlines()
     for number, line in enumerate(lines, start=1):
         stripped = line.strip()
-        if not stripped:
-            last = []
-            continue
-        if not stripped.startswith(prefix):
+        if stripped and not stripped.startswith(prefix):
             return metadata, "\n".join(lines[number - 1 :])
         content = stripped.removeprefix(prefix)
         entry = content.strip()
-        if last and content.startswith("  ") and not entry.startswith("asset."):
-            last[-1] = (last[-1][0], f"{last[-1][1]} {entry}")
+        if not entry:
+            last = []
             continue
+        if not entry.startswith("asset."):
+            if not last:
+                continue
+            if content.startswith("  "):
+                last[-1] = (last[-1][0], f"{last[-1][1]} {entry}")
+                continue
         match = METADATA_LINE_RE.fullmatch(entry)
         if match is None or match["key"] not in METADATA_KEYS:
             raise ValueError(
-                f"{label}:{number}: header lines are 'asset.<key> = <value>' or an "
-                f"indented continuation, with key in {', '.join(METADATA_KEYS)}"
+                f"{label}:{number}: header lines are 'asset.<key> = <value>', an "
+                "indented continuation or a note after a blank line, with key in "
+                f"{', '.join(METADATA_KEYS)}"
             )
         key, value = match["key"], match["value"].strip()
         if not source and (

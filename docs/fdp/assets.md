@@ -11,7 +11,7 @@
 
 ## Header format
 
-The header is the run of comment lines at the top of the file, up to the first line of code. Each one is `asset.<key> = <value>`. A value may continue on the following comment lines when they are indented by two or more spaces: a blank line ends the continuation, and a line that starts with `asset.` is never one. Any other comment before the code, even after a blank line, or an unknown key, is an error.
+The header is the run of comment lines at the top of the file, up to the first line of code. A comment that starts with `asset.` is a header line, `asset.<key> = <value>`, and an unknown key is an error. A value may continue on the following comment lines when they are indented by two or more spaces, until a blank line or an empty comment. Any other comment is a note and is ignored, unless it comes right after a header line or a continuation, where it is an error: leave a blank line before it.
 
 - Optional `asset.description`
 - Required on Python assets: `asset.materialization` (`dataframe` or `custom`)

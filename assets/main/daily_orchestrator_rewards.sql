@@ -6,8 +6,8 @@
 -- asset.column = earned_atto_fil | Rewards earned, in attoFIL.
 -- asset.column = claimed_atto_fil | Rewards paid out by Claim, in attoFIL.
 
+-- Parquet has no HUGEINT (exported as lossy DOUBLE); DECIMAL(38,0) keeps atto amounts exact.
 select
-    -- Parquet has no HUGEINT (exported as lossy DOUBLE); DECIMAL(38,0) keeps atto amounts exact.
     date,
     orchestrator,
     wallet,

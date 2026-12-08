@@ -1,6 +1,7 @@
 -- asset.description = Payment events.
---   Payments do not establish customer funding; attribution evidence and gaps:
---   https://github.com/davidgasquez/filecoin-data-portal/issues/297
+
+-- Payments do not establish customer funding; attribution evidence and gaps:
+-- https://github.com/davidgasquez/filecoin-data-portal/issues/297
 
 -- asset.column = date | UTC event date.
 -- asset.column = event_at | UTC event timestamp.
