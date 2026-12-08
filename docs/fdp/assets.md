@@ -32,10 +32,9 @@ The header is the run of comment lines at the top of the file, up to the first l
 
 ## Dependencies
 
-- Declare each asset the file reads with its own `asset.depends = schema.table` line
-- The file reads every asset whose `schema.table` name is written in its body, in its `asset.assert` lines or in its test files
-- The header and those names must agree, or every command fails: it prints the missing lines, ready to paste, and points at each declared asset the file does not name
-- Write names in full, lowercase and unquoted (`model.foc_providers`): a name built at runtime is not seen, and a name inside a string or a comment of the body counts
+- Declare each asset the file reads with its own `asset.depends = schema.table` line. These lines are the asset's dependencies: they order builds and decide what is stale
+- `fdp` also finds the assets whose `schema.table` name is written in the body, in the `asset.assert` lines or in the test files. One without an `asset.depends` line is an error that prints the missing lines, ready to paste. Every command except `fdp sql` stops on it
+- A name inside a string or a comment of the body counts. A name that is quoted, in upper case or built at runtime is not found: its `asset.depends` line is the only record of it
 - `fdp show schema.table` prints them as `depends`, and the assets that read it as `used by`
 
 ## Columns
