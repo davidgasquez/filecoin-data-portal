@@ -49,28 +49,43 @@ Point your agent to [`SKILL.md`](https://filecoindataportal.xyz/SKILL.md). It ex
 
 ## ⚙️ Development
 
-Run the pipeline with `uv`. On Nix, `nix develop` provides a shell with pinned tool versions.
+With [`uv`](https://docs.astral.sh/uv/) or Nix, a fresh clone needs no setup and no secrets:
 
-- `uv run fdp list`: list assets
-- `uv run fdp materialize`: materialize all assets
-- `uv run fdp materialize main.providers`: materialize one asset (add `--with-deps` to refresh its dependencies)
-- `uv run fdp query "select * from main.providers limit 10"`: query the local database
-- `make check`: lint and validate assets
-- `make test`: run data tests
-- `make publish`: publish datasets to R2
-- `make restore SNAPSHOT_URL=...`: replace local `fdp.duckdb` with a full-state snapshot
+```bash
+git clone https://github.com/davidgasquez/filecoin-data-portal
+cd filecoin-data-portal
+bin/fdp build main.providers
+bin/fdp sql "select provider_id, name, is_endorsed from main.providers limit 10"
+```
 
-Secrets live in `.env` (load with `uv run --env-file .env ...`):
+`bin/fdp` creates the environment on first use. `direnv allow` puts `fdp` on the PATH and loads `.env`. The daily loop:
+
+- `fdp`: what needs attention (stale assets and why)
+- `fdp build`: build every stale `model` and `main` asset and run its tests
+- `fdp build main.providers`: build one asset and its stale inputs
+- `fdp show main.providers`: one asset in detail
+- `fdp sql "select * from main.providers limit 10"`: DuckDB CLI on the local database, read-only
+- `fdp pull`: replace local tables with the published ones
+- `fdp refresh raw.coincodex_market_data`: fetch a source again (nothing else runs sources)
+- `make check`: lint and validate every asset
+
+State lives in `fdp.duckdb`, one per checkout. Tables a build reads and you do not have are copied from `https://data.filecoindataportal.xyz/dev/latest.duckdb`, the daily pipeline's working database: a development snapshot of `raw`, `model` and `main`, overwritten daily, with no stability guarantees. `https://data.filecoindataportal.xyz/fdp.duckdb` stays the public, `main`-only contract.
+
+Only `fdp refresh` of BigQuery and OSO sources and `fdp publish` need secrets. `fdp` never reads `.env`; direnv loads it:
 
 ```bash
 ENCODED_GOOGLE_APPLICATION_CREDENTIALS= # base64 Google service account JSON
+OSO_API_KEY=
 R2_ACCESS_KEY_ID=
 R2_SECRET_ACCESS_KEY=
 R2_ACCOUNT_ID=
 R2_BUCKET=
 CLOUDFLARE_API_TOKEN= # needs Cache Purge on filecoindataportal.xyz
 CLOUDFLARE_ZONE_ID=d301192e601454a9cf7a87b4cd6ee243
+FDP_FILECOIN_RPC_URLS= # optional: comma-separated JSON-RPC endpoints for raw.rpc_providers
 ```
+
+Commands, state and the published build are in [docs/fdp/cli.md](docs/fdp/cli.md); writing assets in [docs/fdp/assets.md](docs/fdp/assets.md).
 
 ## 📃 Disclaimer
 

@@ -31,6 +31,9 @@
 -- asset.assert = leaf_count * 32 * 127 // 128 - raw_size_bytes between 0 and 31
 -- asset.assert = removed_ordinal is null or removed_ordinal > added_ordinal
 
+-- Pieces are identified by (data_set_id, piece_id); duplicates mean a bad join or replayed event.
+-- asset.unique = data_set_id, piece_id
+
 with logs as (
     select
         event_name,

@@ -5,7 +5,7 @@
 -- asset.depends = model.pay_daily_activity
 -- asset.depends = model.foc_daily_storage_activity
 -- asset.depends = model.foc_daily_pdp_replication
--- asset.depends = model.network_daily_miner_power
+-- asset.depends = raw.lily_daily_miner_power
 -- asset.depends = model.network_daily_block_rewards
 -- asset.depends = raw.coincodex_market_data
 -- asset.depends = raw.lily_daily_network_power
@@ -132,7 +132,7 @@ with block_rewards as (
     select
         date,
         count(distinct miner_id) as storage_providers_with_power
-    from model.network_daily_miner_power
+    from raw.lily_daily_miner_power
     where has_power
     group by 1
 ), source_dates as (

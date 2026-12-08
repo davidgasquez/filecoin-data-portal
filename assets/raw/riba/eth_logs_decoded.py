@@ -336,7 +336,8 @@ def decoded_table_columns(conn: Any) -> tuple[str, ...]:
         """
         select column_name
         from information_schema.columns
-        where table_schema = 'raw'
+        where table_catalog = current_database()
+          and table_schema = 'raw'
           and table_name = 'riba_eth_logs_decoded'
         order by ordinal_position
         """

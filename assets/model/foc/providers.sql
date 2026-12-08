@@ -56,6 +56,7 @@
 -- asset.not_null = provider_type
 -- asset.not_null = registry_address
 -- asset.not_null = provider_id
+-- asset.unique = provider_type, registry_address, provider_id
 
 with params as (
     select 1598306400 as genesis_timestamp

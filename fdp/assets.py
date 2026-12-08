@@ -1,52 +1,42 @@
+import difflib
+import hashlib
 import re
-from collections.abc import Callable, Iterable
+from collections.abc import Iterable
 from dataclasses import dataclass
 from graphlib import CycleError, TopologicalSorter
 from pathlib import Path
-from typing import Literal, assert_never
+from typing import Literal
 
 from fdp.api import find_project_root
 
-AssetKind = Literal["python", "sql"]
 AssetRuntime = Literal["sql", "lily", "dataframe", "custom"]
-ValidationReporter = Callable[[str, str], None]
 
-ASSET_KIND_BY_SUFFIX: dict[str, AssetKind] = {".py": "python", ".sql": "sql"}
-COMMENT_PREFIXES: dict[AssetKind, str] = {"python": "#", "sql": "--"}
-SUPPORTED_METADATA_KEYS = {
+EPOCH = "1"
+COMMENT_PREFIXES = {".py": "#", ".sql": "--"}
+METADATA_KEYS = (
     "description",
     "depends",
+    "column",
     "not_null",
     "unique",
     "assert",
-    "column",
     "materialization",
     "resource",
     "keep_existing_on_failure",
-}
-IDENTIFIER_RE = re.compile(r"^[A-Za-z_][A-Za-z0-9_]*$")
-METADATA_LINE_RE = re.compile(
-    r"asset\.(?P<key>[A-Za-z_][A-Za-z0-9_]*)\s*=\s*(?P<value>.*)"
 )
+SOURCE_KEYS = ("resource", "keep_existing_on_failure")
+IDENTIFIER_RE = re.compile(r"[A-Za-z_][A-Za-z0-9_]*")
+METADATA_LINE_RE = re.compile(r"asset\.(?P<key>\w+)\s*=\s*(?P<value>.+)")
+REFERENCE_RE = re.compile(r"\b[A-Za-z_]\w*\.[A-Za-z_]\w*\b")
+
+Header = dict[str, list[tuple[int, str]]]
 
 
 @dataclass(frozen=True)
 class AssetColumn:
     name: str
     description: str
-
-
-@dataclass(frozen=True)
-class AssetTests:
-    not_null: tuple[str, ...]
-    unique: tuple[str, ...]
-    assertions: tuple[str, ...]
-
-
-@dataclass(frozen=True)
-class CustomSqlTest:
-    name: str
-    path: Path
+    line: int
 
 
 @dataclass(frozen=True)
@@ -58,19 +48,17 @@ class Asset:
     runtime: AssetRuntime
     keep_existing_on_failure: bool
     depends: tuple[str, ...]
+    names: frozenset[str]
+    reads_itself: bool
     description: str | None
     columns: tuple[AssetColumn, ...]
-    tests: AssetTests
+    tests: tuple[tuple[int, str, str], ...]
+    custom: tuple[Path, ...]
+    code: str
 
     @property
-    def kind(self) -> AssetKind:
-        match self.runtime:
-            case "sql" | "lily":
-                return "sql"
-            case "dataframe" | "custom":
-                return "python"
-            case _:
-                assert_never(self.runtime)
+    def source(self) -> bool:
+        return self.schema == "raw"
 
 
 @dataclass(frozen=True)
@@ -78,424 +66,245 @@ class LoadedAssets:
     project_root: Path
     assets: dict[str, Asset]
     ordered_keys: tuple[str, ...]
-    custom_tests_by_asset: dict[str, tuple[CustomSqlTest, ...]]
 
-    @property
-    def assets_root(self) -> Path:
-        return self.project_root / "assets"
+    def label(self, asset: Asset) -> str:
+        return asset.path.relative_to(self.project_root).as_posix()
 
 
-def load_assets(
-    *,
-    reporter: ValidationReporter = lambda label, status: None,
-) -> LoadedAssets:
+def load_assets() -> LoadedAssets:
     project_root = find_project_root()
     assets_root = project_root / "assets"
-    asset_list = run_validation_step(
-        "parse asset files and metadata",
-        reporter,
-        lambda: [
-            asset_from_path(path, assets_root) for path in asset_files(assets_root)
-        ],
-    )
-    assets = run_validation_step(
-        "validate unique asset keys", reporter, lambda: index_assets(asset_list)
-    )
-    run_validation_step(
-        "validate metadata model", reporter, lambda: validate_metadata_model(asset_list)
-    )
-    graph = run_validation_step(
-        "validate dependencies", reporter, lambda: dependency_graph(assets)
-    )
-    custom_tests_by_asset = run_validation_step(
-        "parse custom sql tests",
-        reporter,
-        lambda: collect_custom_sql_tests(assets_root, assets),
-    )
-    ordered_keys = tuple(
-        run_validation_step(
-            "validate dependency ordering",
-            reporter,
-            lambda: topological_order({key: graph[key] for key in sorted(assets)}),
-        )
-    )
-    return LoadedAssets(
-        project_root=project_root,
-        assets=assets,
-        ordered_keys=ordered_keys,
-        custom_tests_by_asset=custom_tests_by_asset,
-    )
-
-
-def check_assets() -> None:
-    load_assets(reporter=print_check_status)
-
-
-def main_assets() -> list[Asset]:
-    return sorted(
-        (asset for asset in load_assets().assets.values() if asset.schema == "main"),
-        key=lambda asset: asset.key,
-    )
-
-
-def asset_files(assets_root: Path) -> list[Path]:
-    return sorted(
-        path
-        for path in assets_root.rglob("*")
-        if path.is_file()
-        and path.suffix in ASSET_KIND_BY_SUFFIX
-        and not path.name.startswith("_")
-        and not path.name.endswith(".test.sql")
-    )
-
-
-def validate_metadata_model(assets: Iterable[Asset]) -> None:
-    for asset in assets:
-        if asset.schema == "main" and not asset.columns:
-            raise ValueError(
-                f"Main asset {asset.key} must define asset.column metadata "
-                f"in {asset.path}"
+    paths: dict[str, Path] = {}
+    tests: dict[str, list[Path]] = {}
+    for path in sorted(assets_root.rglob("*")):
+        if path.suffix not in COMMENT_PREFIXES or path.name.startswith("_"):
+            continue
+        if path.name.endswith(".test.sql"):
+            stem, separator, name = path.name.removesuffix(".test.sql").partition("__")
+            if not separator or not IDENTIFIER_RE.fullmatch(name):
+                raise ValueError(f"Data tests are named asset__name.test.sql: {path}")
+            tests.setdefault(asset_key(path.with_name(stem), assets_root), []).append(
+                path
             )
+        elif paths.setdefault(key := asset_key(path, assets_root), path) != path:
+            raise ValueError(f"Duplicate asset key {key}: {paths[key]} and {path}")
+    if orphans := tests.keys() - paths.keys():
+        raise ValueError(f"Data tests without an asset: {sorted(orphans)}")
 
-
-def collect_custom_sql_tests(
-    assets_root: Path,
-    assets: dict[str, Asset],
-) -> dict[str, tuple[CustomSqlTest, ...]]:
-    tests_by_asset = {asset_key: [] for asset_key in assets}
-    for path in sorted(assets_root.rglob("*.test.sql")):
-        asset_key, test_name = custom_sql_test_identity(path, assets_root)
-        if asset_key not in assets:
-            raise ValueError(f"Unknown asset '{asset_key}' referenced in {path}")
-        tests_by_asset[asset_key].append(CustomSqlTest(name=test_name, path=path))
-    return {asset_key: tuple(tests) for asset_key, tests in tests_by_asset.items()}
-
-
-def custom_sql_test_identity(path: Path, assets_root: Path) -> tuple[str, str]:
-    relative_path = path.relative_to(assets_root)
-    if len(relative_path.parts) < 2:
-        raise ValueError(
-            f"Data test path must include a schema folder under assets: {path}"
+    assets = {
+        key: asset_from_path(
+            key, path, path.relative_to(project_root).as_posix(), tests, set(paths)
         )
+        for key, path in paths.items()
+    }
+    try:
+        graph = {key: assets[key].depends for key in sorted(assets)}
+        ordered_keys = tuple(TopologicalSorter(graph).static_order())
+    except CycleError as exc:
+        raise ValueError(f"Dependency cycle: {' -> '.join(exc.args[1])}") from exc
+    return LoadedAssets(project_root, assets, ordered_keys)
 
-    asset_name, separator, test_name = path.name.removesuffix(".test.sql").partition(
-        "__"
+
+def asset_key(path: Path, assets_root: Path) -> str:
+    schema, *table = path.relative_to(assets_root).with_suffix("").parts
+    if not table or not all(IDENTIFIER_RE.fullmatch(p) for p in (schema, *table)):
+        raise ValueError(f"Asset paths are assets/<schema>/<name>.sql|py: {path}")
+    return f"{schema}.{'_'.join(table)}"
+
+
+def asset_from_path(
+    key: str, path: Path, label: str, tests: dict[str, list[Path]], keys: set[str]
+) -> Asset:
+    text = path.read_text(encoding="utf-8-sig")
+    custom = tuple(tests.get(key, ()))
+    custom_texts = [test.read_text(encoding="utf-8-sig") for test in custom]
+    schema, _, name = key.partition(".")
+    metadata, body = parse_header(
+        text, COMMENT_PREFIXES[path.suffix], label, schema == "raw"
     )
-    if not separator or not test_name:
-        raise ValueError(
-            f"Invalid data test file name '{path}'. Expected asset__name.test.sql"
-        )
-
-    validate_identifier(test_name, "test", path)
-    schema, name = asset_identity_from_path(
-        path.with_name(f"{asset_name}.sql"), assets_root
-    )
-    return f"{schema}.{name}", test_name
-
-
-def asset_from_path(path: Path, assets_root: Path) -> Asset:
-    kind = ASSET_KIND_BY_SUFFIX[path.suffix]
-    metadata_lines, body_lines = extract_metadata_lines(
-        path.read_text(encoding="utf-8"), COMMENT_PREFIXES[kind]
-    )
-    metadata = parse_metadata_lines(metadata_lines, path)
-    if not body_lines:
-        raise ValueError(f"Asset file has no content beyond metadata: {path}")
-    schema, name = asset_identity_from_path(path, assets_root)
-    runtime = parse_asset_runtime(kind, metadata, path)
-    keep_existing_on_failure = parse_bool_metadata(
-        metadata,
-        "keep_existing_on_failure",
-        path,
-    )
-
+    if not body.strip():
+        raise ValueError(f"{label}:1: no content beyond the header")
+    asserts = [value for _, value in metadata.get("assert", [])]
+    names = frozenset(REFERENCE_RE.findall("\n".join([body, *asserts, *custom_texts])))
     return Asset(
         name=name,
         schema=schema,
-        key=f"{schema}.{name}",
+        key=key,
         path=path,
-        runtime=runtime,
-        keep_existing_on_failure=keep_existing_on_failure,
-        depends=parse_dependencies(metadata.get("depends", []), path),
-        description=metadata_value(metadata, "description", path),
-        columns=parse_columns(metadata.get("column", []), path),
-        tests=AssetTests(
-            not_null=parse_column_names(metadata.get("not_null", []), path, "not_null"),
-            unique=parse_column_names(metadata.get("unique", []), path, "unique"),
-            assertions=parse_assertions(metadata.get("assert", []), path),
+        runtime=parse_runtime(path.suffix, metadata, label),
+        keep_existing_on_failure="keep_existing_on_failure" in metadata,
+        depends=parse_depends(
+            metadata.get("depends", []),
+            names,
+            keys - {key},
+            label,
+            COMMENT_PREFIXES[path.suffix],
         ),
+        names=names,
+        reads_itself=key in REFERENCE_RE.findall(body),
+        description=single(metadata, "description", label),
+        columns=parse_columns(metadata.get("column", []), label),
+        tests=parse_tests(metadata, label),
+        custom=custom,
+        code=hashlib.sha256(
+            (EPOCH + text + "".join(custom_texts)).encode()
+        ).hexdigest()[:16],
     )
 
 
-def extract_metadata_lines(source: str, prefix: str) -> tuple[list[str], list[str]]:
-    metadata_lines: list[str] = []
-    source_lines = source.splitlines()
-    body_start = len(source_lines)
-
-    for index, line in enumerate(source_lines):
-        stripped = line.lstrip()
-        if not stripped:
-            metadata_lines.append("")
+def parse_header(
+    text: str, prefix: str, label: str, source: bool
+) -> tuple[Header, str]:
+    metadata: Header = {}
+    last: list[tuple[int, str]] = []
+    lines = text.splitlines()
+    for number, line in enumerate(lines, start=1):
+        stripped = line.strip()
+        if stripped and not stripped.startswith(prefix):
+            return metadata, "\n".join(lines[number - 1 :])
+        content = stripped.removeprefix(prefix)
+        entry = content.strip()
+        if not entry:
+            last = []
             continue
-        if stripped.startswith("#!") and not metadata_lines:
-            continue
-        if stripped.startswith(prefix):
-            metadata_lines.append(stripped.removeprefix(prefix).strip())
-            continue
-        body_start = index
-        break
-
-    return metadata_lines, source_lines[body_start:]
-
-
-def parse_metadata_lines(lines: list[str], path: Path) -> dict[str, list[str]]:
-    metadata: dict[str, list[str]] = {}
-    current_key: str | None = None
-
-    for line in lines:
-        if not line:
-            current_key = None
-            continue
-        if line.startswith("asset."):
-            match = METADATA_LINE_RE.fullmatch(line)
-            if match is None:
-                raise ValueError(f"Invalid asset metadata line in {path}: {line}")
-            key = match.group("key")
-            if key not in SUPPORTED_METADATA_KEYS:
-                raise ValueError(unsupported_metadata_message(key, path))
-            metadata.setdefault(key, []).append(match.group("value").strip())
-            current_key = key
-            continue
-
-        if current_key is None:
-            continue
-
-        metadata[current_key][-1] = f"{metadata[current_key][-1]} {line}".strip()
-
-    return metadata
+        if not entry.startswith("asset."):
+            if not last:
+                continue
+            if content.startswith("  "):
+                last[-1] = (last[-1][0], f"{last[-1][1]} {entry}")
+                continue
+        match = METADATA_LINE_RE.fullmatch(entry)
+        if match is None or match["key"] not in METADATA_KEYS:
+            raise ValueError(
+                f"{label}:{number}: header lines are 'asset.<key> = <value>', an "
+                "indented continuation or a note after a blank line, with key in "
+                f"{', '.join(METADATA_KEYS)}"
+            )
+        key, value = match["key"], match["value"].strip()
+        if not source and (
+            key in SOURCE_KEYS or (key, value) == ("materialization", "custom")
+        ):
+            raise ValueError(
+                f"{label}:{number}: asset.{key} = {value} is only for sources "
+                "(assets/raw)"
+            )
+        if key == "keep_existing_on_failure" and value != "true":
+            raise ValueError(f"{label}:{number}: asset.{key} is true or left out")
+        last = metadata.setdefault(key, [])
+        last.append((number, value))
+    return metadata, ""
 
 
-def unsupported_metadata_message(key: str, path: Path) -> str:
-    if key == "schema":
-        return (
-            f"Unsupported asset.schema in {path}. "
-            "Schema comes from the first folder under assets."
-        )
-    if key == "name":
-        return (
-            f"Unsupported asset.name in {path}. Table names come from the asset path."
-        )
-    return f"Unsupported asset.{key} in {path}"
-
-
-def metadata_value(
-    metadata: dict[str, list[str]],
-    key: str,
-    path: Path,
-) -> str | None:
+def single(metadata: Header, key: str, label: str) -> str | None:
     values = metadata.get(key, [])
-    if not values:
-        return None
-    if len(values) != 1:
-        raise ValueError(f"asset.{key} must appear once in {path}")
-    value = values[0]
-    if not value:
-        raise ValueError(f"asset.{key} must have a value in {path}")
-    return value
+    if len(values) > 1:
+        raise ValueError(f"{label}:{values[1][0]}: asset.{key} must appear once")
+    return values[0][1] if values else None
 
 
-def reject_duplicates[T](
-    items: Iterable[T],
-    label: str,
-    path: Path,
-    key: Callable[[T], object] = lambda item: item,
-) -> tuple[T, ...]:
-    values: list[T] = []
-    seen: set[object] = set()
-    for item in items:
-        if key(item) in seen:
-            raise ValueError(f"Duplicate {label} '{key(item)}' in {path}")
-        seen.add(key(item))
-        values.append(item)
-    return tuple(values)
-
-
-def parse_dependencies(values: list[str], path: Path) -> tuple[str, ...]:
-    dependencies: list[str] = []
-    for raw_value in values:
-        dependency = parse_metadata_value(
-            raw_value, path, "depends", label="dependency"
-        )
-        validate_asset_reference(dependency, path)
-        dependencies.append(dependency)
-    return reject_duplicates(dependencies, "dependency", path)
-
-
-def parse_column_names(values: list[str], path: Path, key: str) -> tuple[str, ...]:
-    columns: list[str] = []
-    for raw_value in values:
-        column = parse_metadata_value(raw_value, path, key, label="column")
-        validate_identifier(column, "column", path)
-        columns.append(column)
-    return reject_duplicates(columns, f"asset.{key} column", path)
-
-
-def parse_assertions(values: list[str], path: Path) -> tuple[str, ...]:
-    if not all(values):
-        raise ValueError(f"asset.assert must have a value in {path}")
-    return reject_duplicates(values, "asset.assert", path)
-
-
-def parse_columns(values: list[str], path: Path) -> tuple[AssetColumn, ...]:
-    columns: list[AssetColumn] = []
-    for raw_value in values:
-        name, separator, description = raw_value.partition("|")
-        if not separator:
-            raise ValueError(
-                f"asset.column must use 'name | description' in {path}: {raw_value}"
-            )
-        column = AssetColumn(name=name.strip(), description=description.strip())
-        validate_identifier(column.name, "column", path)
-        if not column.description:
-            raise ValueError(f"asset.column must include a description in {path}")
-        columns.append(column)
-    return reject_duplicates(columns, "asset.column", path, key=lambda c: c.name)
-
-
-def parse_metadata_value(value: str, path: Path, key: str, *, label: str) -> str:
-    if not value:
-        raise ValueError(f"asset.{key} must have a value in {path}")
-    if "," in value:
-        raise ValueError(
-            f"asset.{key} must declare one {label} per line in {path}: {value}"
-        )
-    return value
-
-
-def asset_identity_from_path(path: Path, assets_root: Path) -> tuple[str, str]:
-    parts = path.relative_to(assets_root).with_suffix("").parts
-    if len(parts) < 2:
-        raise ValueError(
-            f"Asset path must include a schema folder under assets: {path}"
-        )
-
-    schema, *table_parts = parts
-    validate_identifier(schema, "schema", path)
-    for part in table_parts:
-        validate_identifier(part, "table", path)
-    return schema, "_".join(table_parts)
-
-
-def validate_asset_reference(value: str, path: Path) -> None:
-    parts = value.split(".")
-    if len(parts) != 2:
-        raise ValueError(
-            f"Invalid dependency '{value}' in {path}. Expected schema.table."
-        )
-    schema, table = parts
-    validate_identifier(schema, "schema", path)
-    validate_identifier(table, "table", path)
-
-
-def validate_identifier(value: str, label: str, path: Path) -> None:
-    if IDENTIFIER_RE.fullmatch(value) is None:
-        raise ValueError(f"Invalid {label} name '{value}' from {path}")
-
-
-def parse_asset_runtime(
-    kind: AssetKind,
-    metadata: dict[str, list[str]],
-    path: Path,
-) -> AssetRuntime:
-    if kind == "python":
-        if metadata.get("resource"):
-            raise ValueError(f"asset.resource is only supported on SQL assets: {path}")
-        materialization = metadata_value(metadata, "materialization", path)
-        if materialization is None:
-            raise ValueError(f"Python asset {path} must declare asset.materialization")
-        match materialization:
-            case "dataframe" | "custom":
-                return materialization
-        raise ValueError(
-            f"Unsupported asset.materialization '{materialization}' in {path}. "
-            "Expected dataframe or custom."
-        )
-    if metadata.get("materialization"):
-        raise ValueError(
-            f"asset.materialization is only supported on Python assets: {path}"
-        )
-    resource = metadata_value(metadata, "resource", path)
-    if resource is None:
-        return "sql"
-    if resource == "bigquery.lily":
-        return "lily"
+def parse_runtime(suffix: str, metadata: Header, label: str) -> AssetRuntime:
+    materialization = single(metadata, "materialization", label)
+    resource = single(metadata, "resource", label)
+    if suffix == ".py" and resource is None:
+        if materialization == "dataframe":
+            return "dataframe"
+        if materialization == "custom":
+            if kept := metadata.get("keep_existing_on_failure"):
+                raise ValueError(
+                    f"{label}:{kept[0][0]}: asset.keep_existing_on_failure needs "
+                    "asset.materialization = dataframe: a custom asset commits "
+                    "its own writes"
+                )
+            return "custom"
+    if suffix == ".sql" and materialization is None:
+        if resource is None:
+            return "sql"
+        if resource == "bigquery.lily":
+            return "lily"
     raise ValueError(
-        f"Unsupported asset.resource '{resource}' in {path}. "
-        "Expected one of: bigquery.lily."
+        f"{label}:1: Python assets declare asset.materialization = dataframe or "
+        "custom; SQL assets may declare asset.resource = bigquery.lily"
     )
 
 
-def parse_bool_metadata(
-    metadata: dict[str, list[str]],
-    key: str,
-    path: Path,
-) -> bool:
-    value = metadata_value(metadata, key, path)
-    if value is None:
-        return False
-    if value.lower() == "true":
-        return True
-    if value.lower() == "false":
-        return False
-    raise ValueError(f"asset.{key} must be true or false in {path}")
-
-
-def index_assets(assets: Iterable[Asset]) -> dict[str, Asset]:
-    indexed: dict[str, Asset] = {}
-    for asset in assets:
-        if asset.key in indexed:
-            raise ValueError(
-                f"Duplicate asset key {asset.key}: "
-                f"{indexed[asset.key].path} and {asset.path}"
-            )
-        indexed[asset.key] = asset
-    return indexed
-
-
-def dependency_graph(assets: dict[str, Asset]) -> dict[str, tuple[str, ...]]:
-    graph: dict[str, tuple[str, ...]] = {}
-    for asset in assets.values():
-        for dependency in asset.depends:
-            if dependency == asset.key:
-                raise ValueError(f"Asset {asset.key} depends on itself")
-            if dependency not in assets:
-                raise ValueError(
-                    f"Unknown dependency '{dependency}' referenced in {asset.path}"
-                )
-        graph[asset.key] = tuple(sorted(asset.depends))
-    return graph
-
-
-def topological_order(graph: dict[str, tuple[str, ...]]) -> list[str]:
-    try:
-        return list(TopologicalSorter(graph).static_order())
-    except CycleError as exc:
-        raise ValueError(f"Dependency cycle detected: {exc}") from exc
-
-
-def run_validation_step[T](
+def parse_depends(
+    declared: list[tuple[int, str]],
+    names: frozenset[str],
+    others: set[str],
     label: str,
-    reporter: ValidationReporter,
-    func: Callable[[], T],
-) -> T:
-    try:
-        result = func()
-    except Exception:
-        reporter(label, "FAIL")
-        raise
-    reporter(label, "OK")
-    return result
+    prefix: str,
+) -> tuple[str, ...]:
+    seen: set[str] = set()
+    problems: list[str] = []
+    for line, value in declared:
+        if value not in others or value in seen:
+            why = "duplicate" if value in seen else "must name another asset"
+            problems.append(f"{label}:{line}: asset.depends = {value}: {why}")
+        seen.add(value)
+    if missing := sorted(names & others - seen):
+        line = max((line for line, _ in declared), default=1)
+        stubs = "\n".join(f"{prefix} asset.depends = {key}" for key in missing)
+        problems.append(
+            f"{label}:{line}: undeclared dependencies, add to the header:\n{stubs}"
+        )
+    if problems:
+        raise ValueError("\n".join(problems))
+    return tuple(sorted(seen))
 
 
-def print_check_status(label: str, status: str) -> None:
-    print(f"{label:.<38} {status}", flush=True)
+def parse_columns(values: list[tuple[int, str]], label: str) -> tuple[AssetColumn, ...]:
+    columns: dict[str, AssetColumn] = {}
+    for line, value in values:
+        name, _, description = (part.strip() for part in value.partition("|"))
+        if not IDENTIFIER_RE.fullmatch(name) or not description:
+            raise ValueError(f"{label}:{line}: asset.column = name | description")
+        if name in columns:
+            raise ValueError(f"{label}:{line}: duplicate asset.column = {name}")
+        columns[name] = AssetColumn(name, description, line)
+    return tuple(columns.values())
+
+
+def parse_tests(metadata: Header, label: str) -> tuple[tuple[int, str, str], ...]:
+    tests: list[tuple[int, str, str]] = []
+    for key in ("not_null", "unique", "assert"):
+        for line, value in metadata.get(key, []):
+            names = [name.strip() for name in value.split(",")]
+            if key != "assert" and not all(map(IDENTIFIER_RE.fullmatch, names)):
+                raise ValueError(f"{label}:{line}: asset.{key} lists column names")
+            values = {"not_null": names, "unique": [", ".join(names)]}.get(key, [value])
+            tests += [(line, key, item) for item in values]
+    return tuple(tests)
+
+
+def select(loaded: LoadedAssets, selectors: Iterable[str]) -> set[str]:
+    assets_root = loaded.project_root / "assets"
+    selected: set[str] = set()
+    for selector in selectors:
+        dotted = all(map(IDENTIFIER_RE.fullmatch, selector.split(".")))
+        targets = [assets_root.joinpath(*selector.split("."))] if dotted else []
+        if "/" in selector or selector.endswith((".sql", ".py")):
+            targets = [Path(selector).resolve(), loaded.project_root / selector]
+        matches: set[str] = set()
+        for target in targets:
+            target = target.with_name(target.name.split(".")[0].partition("__")[0])
+            matches = matches or {
+                asset.key
+                for asset in loaded.assets.values()
+                if selector == asset.key
+                or target == asset.path.with_suffix("")
+                or target in asset.path.parents
+            }
+        if not matches:
+            close = difflib.get_close_matches(selector, loaded.assets, n=3)
+            hint = f" Did you mean {', '.join(close)}?" if close else ""
+            raise ValueError(f"Unknown selector '{selector}'.{hint}")
+        selected |= matches
+    return selected
+
+
+def with_inputs(loaded: LoadedAssets, keys: set[str], among: set[str]) -> set[str]:
+    selected = set(keys)
+    for key in reversed(loaded.ordered_keys):
+        if key in selected:
+            selected |= among.intersection(loaded.assets[key].depends)
+    return selected

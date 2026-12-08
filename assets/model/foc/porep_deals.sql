@@ -37,6 +37,7 @@
 -- asset.not_null = created_at
 -- asset.assert = market_version = 'v2' or payment_activated_at is null
 -- asset.assert = market_version = 'v1' or v1_completed_at is null
+-- asset.unique = market_address, deal_id
 
 with events as (
     select
