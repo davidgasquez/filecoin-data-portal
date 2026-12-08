@@ -24,7 +24,6 @@ from fdp.assets import (
     IDENTIFIER_RE,
     Asset,
     LoadedAssets,
-    inherited,
     select,
     with_inputs,
 )
@@ -273,8 +272,7 @@ def describe(
     table = quote_table_key(asset.key)
     if asset.description:
         conn.execute(f"comment on table {table} is {quote_literal(asset.description)}")
-    described = {name: text for name, (text, _) in inherited(loaded, asset).items()}
-    described |= {column.name: column.description for column in asset.columns}
+    described = {column.name: column.description for column in asset.columns}
     names = [row[0] for row in conn.execute(f"describe {table}").fetchall()]
     if unknown := [column for column in asset.columns if column.name not in names]:
         absent = ": the table has no such column"

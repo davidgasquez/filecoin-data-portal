@@ -39,11 +39,8 @@ The header is the run of comment lines at the top of the file, up to the first l
 
 - `asset.description` and `asset.column` become the table and column comments. In `main` they are the published dataset documentation
 - An `asset.column` for a column the table does not have is an error
-- Every `main` column must end up described. Otherwise `fdp build` and `fdp check` fail and print the missing header lines, ready to paste
-- A `main` column without its own line inherits the description of the same-named column in the header of a direct dependency. When direct dependencies describe it differently, it needs its own line
-- Define computed columns with `as <name>`. A column the file defines that way never inherits: describe it where it is defined
-- `raw` and `model` assets do not inherit. One that documents any column documents all of them, or fails the same way
-- `fdp show schema.table` prints where an inherited description comes from
+- Every `main` column needs its own `asset.column` line. Otherwise `fdp build` and `fdp check` fail and print the missing header lines, ready to paste
+- A `raw` or `model` asset that documents any column documents all of them, or fails the same way
 
 ## Tests
 

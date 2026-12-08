@@ -27,7 +27,6 @@ SOURCE_KEYS = ("resource", "keep_existing_on_failure")
 IDENTIFIER_RE = re.compile(r"[A-Za-z_][A-Za-z0-9_]*")
 METADATA_LINE_RE = re.compile(r"asset\.(?P<key>\w+)\s*=\s*(?P<value>.+)")
 REFERENCE_RE = re.compile(r"\b[A-Za-z_]\w*\.[A-Za-z_]\w*\b")
-ALIAS_RE = re.compile(r"\bas\s+\"?(\w+)")
 
 Header = dict[str, list[tuple[int, str]]]
 
@@ -50,7 +49,6 @@ class Asset:
     depends: tuple[str, ...]
     names: frozenset[str]
     reads_itself: bool
-    aliases: frozenset[str]
     description: str | None
     columns: tuple[AssetColumn, ...]
     tests: tuple[tuple[int, str, str], ...]
@@ -137,7 +135,6 @@ def asset_from_path(
         depends=tuple(sorted(names & keys - {key})),
         names=names,
         reads_itself=key in REFERENCE_RE.findall(body),
-        aliases=frozenset(ALIAS_RE.findall(body.lower())),
         description=single(metadata, "description", label),
         columns=parse_columns(metadata.get("column", []), label),
         tests=parse_tests(metadata, label),
@@ -245,18 +242,6 @@ def parse_tests(metadata: Header, label: str) -> tuple[tuple[int, str, str], ...
             values = {"not_null": names, "unique": [", ".join(names)]}.get(key, [value])
             tests += [(line, key, item) for item in values]
     return tuple(tests)
-
-
-def inherited(loaded: LoadedAssets, asset: Asset) -> dict[str, tuple[str, str]]:
-    found: dict[str, dict[str, str]] = {}
-    for key in asset.depends if asset.schema == "main" else ():
-        for column in loaded.assets[key].columns:
-            found.setdefault(column.name, {}).setdefault(column.description, key)
-    return {
-        name: next(iter(texts.items()))
-        for name, texts in found.items()
-        if len(texts) == 1 and name.lower() not in asset.aliases
-    }
 
 
 def select(loaded: LoadedAssets, selectors: Iterable[str]) -> set[str]:

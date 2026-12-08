@@ -1,7 +1,12 @@
 -- asset.description = Quarterly Filecoin Pay Volume (FPV) per ServiceOrchestrator: recomputed, posted, corrected, and bound.
 
 -- asset.column = quarter | Solstice quarter number (1 = activation quarter).
+-- asset.column = orchestrator | ServiceOrchestrator identity address.
+-- asset.column = start_block | First epoch of the quarter.
+-- asset.column = end_block | Last epoch of the quarter.
 -- asset.column = volume_as_of_block | Last epoch counted in the recomputed volume (coverage capped at the quarter end).
+-- asset.column = is_complete | Whether source coverage reaches the quarter end.
+-- asset.column = stablecoin_settlements | Attributed admitted-stablecoin settlement events; NULL when source or binding coverage is unknown.
 -- asset.column = stablecoin_volume_atto_usd | Attributed admitted-stablecoin gross settled amount, in atto-USD; NULL if unknown.
 -- asset.column = fil_volume_atto_usd | Attributed FIL priced by the quarter's fee-auction prints, in atto-USD; NULL if unknown.
 -- asset.column = fil_pending_atto_fil | Attributed FIL settled by the quarter end (or coverage) and not priced yet (rolls forward), in attoFIL; NULL if unknown.
@@ -9,7 +14,10 @@
 -- asset.column = is_removed_in_quarter | Whether the orchestrator was removed during the quarter (through the volume coverage) and not readmitted; it cannot post, so the aggregate excludes it.
 -- asset.column = as_of_block | Last epoch covered by contiguous decoded source logs for posts, corrections, and binding (capped at UTC yesterday).
 -- asset.column = is_bound | Whether source coverage reaches the quarter's bound epoch.
+-- asset.column = posted_at | VolumePosted timestamp; NULL if never posted.
 -- asset.column = posted_volume_atto_usd | Initial posted volume, in atto-USD; NULL if never posted.
+-- asset.column = corrections | VolumeCorrected events.
+-- asset.column = corrected_at | Latest VolumeCorrected timestamp.
 -- asset.column = reported_volume_atto_usd | Latest on-chain volume (post or correction; 0 clears), in atto-USD; NULL if never written.
 -- asset.column = bound_volume_atto_usd | Volume counted in the SRA bound aggregate, in atto-USD; 0 if bound without writes, NULL until bound.
 

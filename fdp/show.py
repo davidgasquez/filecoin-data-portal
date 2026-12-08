@@ -4,7 +4,7 @@ from pathlib import Path
 import duckdb
 
 from fdp.api import db_connection, default_db_path, local_tables, source
-from fdp.assets import Asset, LoadedAssets, inherited, select
+from fdp.assets import Asset, LoadedAssets, select
 from fdp.build import Build, builds, data_tests, failed, inputs, pending
 
 STATES = ("ok", "failed", "stale", "new", "edited", "orphan", "untracked", "published")
@@ -126,10 +126,7 @@ def show_asset(
     for _, test, _, _ in data_tests(asset, label):
         print(f"  test     {test}")
     if asset.key in tables:
-        described = {
-            name: f"{text} (from {origin})"
-            for name, (text, origin) in inherited(loaded, asset).items()
-        } | {column.name: column.description for column in asset.columns}
+        described = {column.name: column.description for column in asset.columns}
         columns = conn.execute(f"describe {asset.key}").fetchall()
         wide, kinds = (max(len(column[i]) for column in columns) for i in (0, 1))
         for name, kind, *_ in columns:

@@ -1,6 +1,7 @@
 -- asset.description = Daily metrics for storage providers.
 
 -- asset.column = date | UTC date.
+-- asset.column = miner_id | Filecoin storage provider actor id address.
 -- asset.column = raw_power_tibs | End-of-day raw byte power, in tebibytes.
 -- asset.column = quality_adjusted_power_tibs | End-of-day quality adjusted power, in tebibytes.
 -- asset.column = onboarded_tibs | Raw data onboarded on the date, in tebibytes.
