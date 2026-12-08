@@ -17,6 +17,8 @@
 -- asset.not_null = recipient
 -- asset.not_null = claimed_atto
 -- asset.assert = regexp_full_match(claimed_atto, '[0-9]+')
+
+-- One payout per Claim wallet position; duplicates mean duplicate messages or receipts.
 -- asset.unique = cid, wallet_index
 
 with claims as (

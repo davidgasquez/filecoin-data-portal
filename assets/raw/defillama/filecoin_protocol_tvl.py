@@ -17,6 +17,8 @@
 # asset.assert = tvl_usd >= 0
 # asset.assert = tvl_fil >= 0
 # asset.assert = cast(snapshot_at as date) = date
+
+# One snapshot per protocol and date; duplicates mean a bad daily dedup.
 # asset.unique = date, protocol
 
 import datetime as dt
