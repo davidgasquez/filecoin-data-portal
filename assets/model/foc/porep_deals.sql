@@ -1,5 +1,7 @@
 -- asset.description = PoRep Market deals on V1 and V2 with lifecycle events and linked Filecoin Pay rails.
 
+-- asset.depends = raw.riba_eth_logs_decoded
+
 -- asset.column = market_version | PoRep Market release line (v1 or v2).
 -- asset.column = market_address | PoRep Market proxy address.
 -- asset.column = deal_id | Deal identifier, unique per market address.

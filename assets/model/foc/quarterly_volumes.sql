@@ -1,5 +1,8 @@
 -- asset.description = Recomputed and posted Filecoin Pay Volume per Solstice quarter, summed over orchestrators, in exact atto-USD.
 
+-- asset.depends = model.foc_orchestrator_quarterly_volumes
+-- asset.depends = model.foc_orchestrator_quarterly_postings
+
 -- asset.column = quarter | Solstice quarter number (1 = activation quarter).
 -- asset.column = volume_as_of_block | Last epoch counted in the calculated volume (coverage capped at the quarter end).
 -- asset.column = is_volume_complete | Whether source coverage reaches the quarter end.

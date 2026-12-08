@@ -1,5 +1,10 @@
 -- asset.description = Daily metrics for storage providers.
 
+-- asset.depends = raw.lily_daily_miner_power
+-- asset.depends = raw.lily_daily_miner_sector_lifecycle
+-- asset.depends = raw.lily_daily_miner_block_rewards
+-- asset.depends = raw.coincodex_market_data
+
 -- asset.column = date | UTC date.
 -- asset.column = miner_id | Filecoin storage provider actor id address.
 -- asset.column = raw_power_tibs | End-of-day raw byte power, in tebibytes.

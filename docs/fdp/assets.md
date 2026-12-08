@@ -14,6 +14,7 @@
 The header is the run of comment lines at the top of the file, up to the first line of code. A comment that starts with `asset.` is a header line, `asset.<key> = <value>`, and an unknown key is an error. A value may continue on the following comment lines when they are indented by two or more spaces, until a blank line or an empty comment. Any other comment is a note and is ignored, unless it comes right after a header line or a continuation, where it is an error: leave a blank line before it.
 
 - Optional `asset.description`
+- Repeatable `asset.depends = schema.table`, one line for each asset the file reads
 - Required on Python assets: `asset.materialization` (`dataframe` or `custom`)
 - Optional on SQL sources: `asset.resource` (currently `bigquery.lily`)
 - Optional on sources: `asset.keep_existing_on_failure = true`
@@ -31,9 +32,11 @@ The header is the run of comment lines at the top of the file, up to the first l
 
 ## Dependencies
 
-- An asset depends on every asset whose `schema.table` name is written in its body, in its `asset.assert` lines or in its test files. Nothing is declared
-- Write names in full, lowercase and unquoted (`model.foc_providers`): a name built at runtime is not seen, and a name inside a string counts
-- `fdp show schema.table` prints the result as `depends` and `used by`
+- Declare each asset the file reads with its own `asset.depends = schema.table` line
+- The file reads every asset whose `schema.table` name is written in its body, in its `asset.assert` lines or in its test files
+- The header and those names must agree, or every command fails: it prints the missing lines, ready to paste, and points at each declared asset the file does not name
+- Write names in full, lowercase and unquoted (`model.foc_providers`): a name built at runtime is not seen, and a name inside a string or a comment of the body counts
+- `fdp show schema.table` prints them as `depends`, and the assets that read it as `used by`
 
 ## Columns
 
@@ -50,7 +53,7 @@ The header is the run of comment lines at the top of the file, up to the first l
 - Custom tests are SQL files next to the asset named `<asset file stem>__name.test.sql` (`model/foc/pieces__canonical_piece_cid.test.sql` → `model.foc_pieces`) that return the failing rows
 - Each `asset.not_null` column, `asset.unique` line, `asset.assert` line and test file is one test
 - Tests run inside the build of their asset, before it commits: a failing test rolls it back and the previous table stays. The failure names the `path:line` that declares the test and shows up to five failing rows
-- A test may read only its asset and upstream tables. Tables named in a test file become dependencies, so a test that compares two assets belongs to the downstream one
+- A test may read only its asset and the assets it depends on. An asset named in a test file needs its `asset.depends` line like any other, so a test that compares two assets belongs to the downstream one
 
 ## Python assets
 

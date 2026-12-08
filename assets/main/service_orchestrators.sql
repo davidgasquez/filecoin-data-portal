@@ -1,5 +1,7 @@
 -- asset.description = Solstice ServiceOrchestrators.
 
+-- asset.depends = model.foc_service_orchestrators
+
 -- asset.column = orchestrator | ServiceOrchestrator identity address (not the payout wallet).
 -- asset.column = wallet | Current payout wallet.
 -- asset.column = is_admitted | Whether the latest admission has no later removal.

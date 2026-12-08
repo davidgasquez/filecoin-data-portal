@@ -1,5 +1,18 @@
 -- asset.description = Daily network core metrics.
 
+-- asset.depends = model.network_daily_activity
+-- asset.depends = model.network_daily_sector_lifecycle
+-- asset.depends = model.pay_daily_activity
+-- asset.depends = model.foc_daily_storage_activity
+-- asset.depends = model.foc_daily_pdp_replication
+-- asset.depends = raw.lily_daily_miner_power
+-- asset.depends = model.network_daily_block_rewards
+-- asset.depends = raw.coincodex_market_data
+-- asset.depends = raw.lily_daily_network_power
+-- asset.depends = raw.lily_daily_network_economics
+-- asset.depends = raw.oso_pgf_deployments
+-- asset.depends = model.defi_daily_metrics
+
 -- asset.column = date | UTC date.
 -- asset.column = transactions | Onchain transactions.
 -- asset.column = onboarded_pibs | Raw sector data onboarded on the date, in pebibytes.

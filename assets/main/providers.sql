@@ -1,5 +1,7 @@
 -- asset.description = PDP service providers.
 
+-- asset.depends = model.foc_providers
+
 -- asset.column = provider_id | Service provider registry identifier.
 -- asset.column = name | Provider name declared in the registry.
 -- asset.column = description | Provider description declared in the registry.

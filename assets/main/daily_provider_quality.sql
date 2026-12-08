@@ -1,5 +1,7 @@
 -- asset.description = Daily Dealbot probe outcomes and onchain PDP proving per service provider. Probes are not client traffic. Check types with no observations for a provider and date are NULL.
 
+-- asset.depends = model.foc_daily_provider_checks
+
 -- asset.column = date | UTC date.
 -- asset.column = provider_id | Service provider registry identifier; null when a Dealbot check did not record it.
 -- asset.column = storage_checks | Data storage checks that finished as created or failed.

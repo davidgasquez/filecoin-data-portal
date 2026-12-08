@@ -1,5 +1,9 @@
 -- asset.description = Quarterly Filecoin Pay Volume (FPV) per ServiceOrchestrator: recomputed, posted, corrected, and bound.
 
+-- asset.depends = model.foc_orchestrator_quarterly_postings
+-- asset.depends = model.foc_orchestrator_quarterly_volumes
+-- asset.depends = model.foc_service_quarters
+
 -- asset.column = quarter | Solstice quarter number (1 = activation quarter).
 -- asset.column = orchestrator | ServiceOrchestrator identity address.
 -- asset.column = start_block | First epoch of the quarter.

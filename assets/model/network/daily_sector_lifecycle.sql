@@ -1,5 +1,7 @@
 -- asset.description = Daily sector lifecycle totals.
 
+-- asset.depends = raw.lily_daily_miner_sector_lifecycle
+
 -- asset.column = date | UTC date.
 -- asset.column = onboarded_pibs | Raw sector data onboarded on the date, in pebibytes.
 -- asset.column = onboarded_sectors | Sectors onboarded on the date.

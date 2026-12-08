@@ -1,5 +1,14 @@
 -- asset.description = Recomputed quarterly Filecoin Pay Volume (FIP-0118 FPV) per ServiceOrchestrator, in exact atto-USD.
 
+-- asset.depends = raw.riba_eth_logs
+-- asset.depends = raw.riba_eth_logs_decoded
+-- asset.depends = raw.solstice_deployments
+-- asset.depends = raw.contracts_registry
+-- asset.depends = model.foc_orchestrator_bindings
+-- asset.depends = model.foc_orchestrator_quarterly_fil_volumes
+-- asset.depends = model.foc_orchestrator_settlements
+-- asset.depends = model.pay_rails
+
 -- asset.column = quarter | Solstice quarter number (1 = activation quarter).
 -- asset.column = orchestrator | ServiceOrchestrator identity address.
 -- asset.column = start_block | First epoch of the quarter.

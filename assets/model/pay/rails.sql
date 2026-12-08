@@ -1,5 +1,9 @@
 -- asset.description = Filecoin Pay rails reconstructed from onchain events.
 
+-- asset.depends = raw.riba_eth_logs_decoded
+-- asset.depends = raw.filecoin_api_rails
+-- asset.depends = model.foc_porep_deals
+
 -- asset.column = rail_id | Filecoin Pay rail identifier.
 -- asset.column = payer | Payer address.
 -- asset.column = payee | Payee address.

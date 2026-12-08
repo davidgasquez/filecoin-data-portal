@@ -1,5 +1,8 @@
 -- asset.description = Sparse end-of-day rail rate change points.
 
+-- asset.depends = model.pay_rail_rate_intervals
+-- asset.depends = model.network_daily_fevm_checkpoints
+
 -- asset.not_null = date
 -- asset.not_null = rail_id
 -- asset.not_null = rate_wei_per_epoch

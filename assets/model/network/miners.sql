@@ -1,5 +1,10 @@
 -- asset.description = Miner power and lifetime activity.
 
+-- asset.depends = raw.lily_daily_miner_power
+-- asset.depends = raw.lily_daily_miner_sector_lifecycle
+-- asset.depends = raw.lily_daily_miner_block_rewards
+-- asset.depends = raw.lily_miner_market_deal_activity
+
 -- asset.column = miner_id | Filecoin storage provider actor id address.
 -- asset.column = raw_power_tibs | Current raw byte power, in tebibytes.
 -- asset.column = quality_adjusted_power_tibs | Current quality adjusted power, in tebibytes.

@@ -3,6 +3,9 @@
 -- Payments do not establish customer funding; attribution evidence and gaps:
 -- https://github.com/davidgasquez/filecoin-data-portal/issues/297
 
+-- asset.depends = raw.riba_eth_logs_decoded
+-- asset.depends = model.pay_rails
+
 -- asset.column = date | UTC event date.
 -- asset.column = event_at | UTC event timestamp.
 -- asset.column = block_number | Event block number.

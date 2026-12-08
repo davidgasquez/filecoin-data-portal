@@ -34,8 +34,8 @@ function sources(id: string, seen = new Set<string>()): string[] {
   if (seen.has(id)) return []
   seen.add(id)
   if (id.startsWith('raw.')) return [id]
-  return [...new Set(((assets.get(id) ?? '').replace(/^\s*(--|#).*$/gm, '').match(/\b[A-Za-z_]\w*\.[A-Za-z_]\w*\b/g) ?? [])
-    .filter((key) => assets.has(key)).flatMap((key) => sources(key, seen)))].sort()
+  return [...new Set([...((assets.get(id) ?? '').matchAll(/asset\.depends\s*=\s*([\w.]+)/g))]
+    .flatMap((match) => sources(match[1], seen)))].sort()
 }
 
 const tables = await query("SELECT table_name AS id, comment AS description, estimated_size AS rows FROM duckdb_tables() WHERE schema_name = 'main' AND NOT internal ORDER BY table_name")

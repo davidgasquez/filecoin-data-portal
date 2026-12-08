@@ -1,5 +1,8 @@
 -- asset.description = Filecoin Pay rail rate intervals. Terminated rails keep streaming until their end epoch.
 
+-- asset.depends = model.pay_rails
+-- asset.depends = raw.riba_eth_logs_decoded
+
 -- asset.column = rail_id | Filecoin Pay rail identifier.
 -- asset.column = service | Service classification.
 -- asset.column = payer | Payer address.

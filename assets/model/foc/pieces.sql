@@ -1,5 +1,7 @@
 -- asset.description = PDP pieces with PieceCIDv2 sizes and add/removal lifecycle.
 
+-- asset.depends = raw.riba_eth_logs_decoded
+
 -- asset.column = data_set_id | PDP data set identifier.
 -- asset.column = piece_id | Piece identifier within the data set.
 -- asset.column = piece_cid | PieceCIDv2 bytes as hex.

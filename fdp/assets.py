@@ -15,6 +15,7 @@ EPOCH = "1"
 COMMENT_PREFIXES = {".py": "#", ".sql": "--"}
 METADATA_KEYS = (
     "description",
+    "depends",
     "column",
     "not_null",
     "unique",
@@ -125,6 +126,10 @@ def asset_from_path(
         raise ValueError(f"{label}:1: no content beyond the header")
     asserts = [value for _, value in metadata.get("assert", [])]
     names = frozenset(REFERENCE_RE.findall("\n".join([body, *asserts, *custom_texts])))
+    depends = tuple(sorted(names & keys - {key}))
+    check_depends(
+        metadata.get("depends", []), depends, label, COMMENT_PREFIXES[path.suffix]
+    )
     return Asset(
         name=name,
         schema=schema,
@@ -132,7 +137,7 @@ def asset_from_path(
         path=path,
         runtime=parse_runtime(path.suffix, metadata, label),
         keep_existing_on_failure="keep_existing_on_failure" in metadata,
-        depends=tuple(sorted(names & keys - {key})),
+        depends=depends,
         names=names,
         reads_itself=key in REFERENCE_RE.findall(body),
         description=single(metadata, "description", label),
@@ -218,6 +223,26 @@ def parse_runtime(suffix: str, metadata: Header, label: str) -> AssetRuntime:
         f"{label}:1: Python assets declare asset.materialization = dataframe or "
         "custom; SQL assets may declare asset.resource = bigquery.lily"
     )
+
+
+def check_depends(
+    declared: list[tuple[int, str]], depends: tuple[str, ...], label: str, prefix: str
+) -> None:
+    seen: set[str] = set()
+    problems: list[str] = []
+    for line, value in declared:
+        if value not in depends or value in seen:
+            why = "duplicate" if value in seen else "not another asset the file names"
+            problems.append(f"{label}:{line}: asset.depends = {value}: {why}")
+        seen.add(value)
+    if missing := [key for key in depends if key not in seen]:
+        line = max((line for line, _ in declared), default=1)
+        stubs = "\n".join(f"{prefix} asset.depends = {key}" for key in missing)
+        problems.append(
+            f"{label}:{line}: undeclared dependencies, add to the header:\n{stubs}"
+        )
+    if problems:
+        raise ValueError("\n".join(problems))
 
 
 def parse_columns(values: list[tuple[int, str]], label: str) -> tuple[AssetColumn, ...]:

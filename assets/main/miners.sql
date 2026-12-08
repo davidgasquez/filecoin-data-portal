@@ -1,5 +1,7 @@
 -- asset.description = Miner power and lifetime activity.
 
+-- asset.depends = model.network_miners
+
 -- asset.column = miner_id | Filecoin storage provider actor id address.
 -- asset.column = raw_power_tibs | Current raw byte power, in tebibytes.
 -- asset.column = quality_adjusted_power_tibs | Current quality adjusted power, in tebibytes.

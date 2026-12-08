@@ -1,5 +1,8 @@
 -- asset.description = Warm storage data sets.
 
+-- asset.depends = model.foc_data_sets
+-- asset.depends = model.foc_daily_data_set_storage
+
 -- asset.column = data_set_id | FWSS data set identifier.
 -- asset.column = owner | Client address that pays for the data set.
 -- asset.column = provider_id | Service provider registry identifier.

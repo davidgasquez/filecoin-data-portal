@@ -1,5 +1,9 @@
 -- asset.description = Warm storage data sets created onchain.
 
+-- asset.depends = model.pay_rail_rate_intervals
+-- asset.depends = raw.riba_eth_logs_decoded
+-- asset.depends = raw.filecoin_api_data_sets
+
 -- asset.column = data_set_id | FWSS data set identifier.
 -- asset.column = owner | Client address that pays for the data set.
 -- asset.column = provider_id | Service provider registry identifier.

@@ -1,4 +1,5 @@
 -- asset.description = Daily Filecoin block rewards minted and allocated across observable tipsets.
+-- asset.depends = raw.lily_block_rewards_by_height
 
 -- asset.column = date | UTC date.
 -- asset.column = blocks_mined | Known blocks mined on the date.

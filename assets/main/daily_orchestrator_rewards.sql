@@ -1,5 +1,7 @@
 -- asset.description = Daily service rewards earned and claimed per ServiceOrchestrator and payout wallet.
 
+-- asset.depends = model.foc_daily_orchestrator_rewards
+
 -- asset.column = date | UTC date.
 -- asset.column = orchestrator | ServiceOrchestrator identity address; NULL when unknown or ambiguous.
 -- asset.column = wallet | Payout wallet.

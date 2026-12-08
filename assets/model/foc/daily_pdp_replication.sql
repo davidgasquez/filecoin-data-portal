@@ -1,5 +1,9 @@
 -- asset.description = Daily unique PieceCID bytes registered in PDP data sets and the share registered with 2+ distinct storage providers.
 
+-- asset.depends = model.network_daily_fevm_checkpoints
+-- asset.depends = model.foc_pieces
+-- asset.depends = raw.riba_eth_logs_decoded
+
 -- asset.column = date | UTC date.
 -- asset.column = registered_bytes | Exact raw bytes registered in all PDP data sets at end of day, counting every piece entry including copies.
 -- asset.column = unique_bytes | Exact raw bytes of unique PieceCIDs registered in any PDP data set at end of day.

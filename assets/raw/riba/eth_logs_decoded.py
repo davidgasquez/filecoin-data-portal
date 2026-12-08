@@ -2,6 +2,9 @@
 
 # asset.materialization = custom
 
+# asset.depends = raw.contracts_registry
+# asset.depends = raw.riba_eth_logs
+
 # asset.column = address | Contract address that emitted the decoded event.
 # asset.column = block_number | Decoded block number as an integer.
 # asset.column = log_index | Decoded log index within the block.

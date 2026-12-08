@@ -1,5 +1,9 @@
 -- asset.description = Filecoin Pay rails.
 
+-- asset.depends = model.pay_rails
+-- asset.depends = model.pay_daily_rail_rates
+-- asset.depends = model.network_daily_fevm_checkpoints
+
 -- asset.column = rail_id | Filecoin Pay rail identifier.
 -- asset.column = payer | Payer address.
 -- asset.column = payee | Payee address.

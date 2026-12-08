@@ -1,5 +1,8 @@
 -- asset.description = Solstice quarters with calculated, posted, and bound FPV, share submission, and gate outcome.
 
+-- asset.depends = model.foc_service_quarters
+-- asset.depends = model.foc_quarterly_volumes
+
 -- asset.column = quarter | Solstice quarter number (1 = activation quarter).
 -- asset.column = start_block | First epoch of the quarter.
 -- asset.column = end_block | Last epoch of the quarter.
