@@ -11,7 +11,7 @@
 -- asset.column = fil_volume_atto_usd | Attributed FIL priced by the quarter's fee-auction prints, in atto-USD; NULL if unknown.
 -- asset.column = fil_pending_atto_fil | Attributed FIL settled by the quarter end (or coverage) and not priced yet (rolls forward), in attoFIL; NULL if unknown.
 -- asset.column = volume_atto_usd | FPV in atto-USD (stablecoin plus FIL); NULL if any part is unknown.
--- asset.column = is_removed_in_quarter | Whether the orchestrator was removed during the quarter (excluded from the aggregate).
+-- asset.column = is_removed_in_quarter | Whether the orchestrator was removed during the quarter (through as_of_block) and not readmitted; it cannot post, so the aggregate excludes it.
 
 -- asset.not_null = quarter
 -- asset.not_null = orchestrator
@@ -124,11 +124,33 @@ unknown_quarters as (
         and (b.effective_to_block is null or b.effective_to_block >= q.start_block)
     where b.effective_from_block is null
 ),
-removals as (
-    select lower(json_extract_string(args, '$.orch')) as orchestrator, block_number
-    from raw.riba_eth_logs_decoded
-    where contract_name = 'service_rewards_actor'
-      and event_name = 'OrchestratorRemoved'
+admissions as (
+    select orchestrator, block_number as admitted_block, removed_block
+    from (
+        select
+            lower(json_extract_string(args, '$.orch')) as orchestrator,
+            event_name,
+            block_number,
+            lead(block_number) over (
+                partition by lower(json_extract_string(args, '$.orch'))
+                order by block_number, log_index
+            ) as removed_block
+        from raw.riba_eth_logs_decoded
+        where contract_name = 'service_rewards_actor'
+          and event_name in ('OrchestratorAdmitted', 'OrchestratorRemoved')
+    )
+    where event_name = 'OrchestratorAdmitted'
+),
+members as (
+    select
+        q.quarter,
+        a.orchestrator,
+        not bool_or(a.removed_block is null or a.removed_block > q.as_of_block) as is_removed_in_quarter
+    from quarters as q
+    join admissions as a
+        on a.admitted_block <= q.as_of_block
+        and (a.removed_block is null or a.removed_block >= q.start_block)
+    group by all
 )
 select
     q.quarter,
@@ -157,14 +179,9 @@ select
         else f.pending::hugeint
     end as fil_pending_atto_fil,
     stablecoin_volume_atto_usd + fil_volume_atto_usd as volume_atto_usd,
-    exists (
-        select 1 from removals as r
-        where r.orchestrator = o.orchestrator
-          and r.block_number between q.start_block and q.end_block
-    ) as is_removed_in_quarter
+    o.is_removed_in_quarter
 from quarters as q
-join model.foc_service_orchestrators as o
-    on o.first_admitted_block <= q.end_block
+join members as o on o.quarter = q.quarter
 left join admitted_lists as l on l.quarter = q.quarter
 left join unknown_contracts as c on c.quarter = q.quarter
 left join unknown_quarters as u on u.quarter = q.quarter and u.orchestrator = o.orchestrator

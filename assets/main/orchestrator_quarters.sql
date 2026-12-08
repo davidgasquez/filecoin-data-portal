@@ -6,6 +6,7 @@
 -- asset.column = fil_volume_atto_usd | Attributed FIL priced by the quarter's fee-auction prints, in atto-USD; NULL if unknown.
 -- asset.column = fil_pending_atto_fil | Attributed FIL settled by the quarter end (or coverage) and not priced yet (rolls forward), in attoFIL; NULL if unknown.
 -- asset.column = volume_atto_usd | Recomputed FPV in atto-USD (stablecoin plus FIL); NULL if any part is unknown.
+-- asset.column = is_removed_in_quarter | Whether the orchestrator was removed during the quarter (through the volume coverage) and not readmitted; it cannot post, so the aggregate excludes it.
 -- asset.column = as_of_block | Last epoch covered by contiguous decoded source logs for posts, corrections, and binding (capped at UTC yesterday).
 -- asset.column = is_bound | Whether source coverage reaches the quarter's bound epoch.
 -- asset.column = posted_volume_atto_usd | Initial posted volume, in atto-USD; NULL if never posted.
@@ -13,7 +14,6 @@
 -- asset.column = bound_volume_atto_usd | Volume counted in the SRA bound aggregate, in atto-USD; 0 if bound without writes, NULL until bound.
 
 select
-    -- Parquet has no HUGEINT (exported as lossy DOUBLE); DECIMAL(38,0) keeps atto amounts exact.
     p.quarter,
     p.orchestrator,
     q.start_block,

@@ -5,7 +5,7 @@ import Comparison from '../components/Comparison.astro'
 import DeclaredMetric from '../components/DeclaredMetric.astro'
 import { sections } from '../sections'
 import { daily, network, quality, providers, quarters, orchestrators } from '../data'
-import { latest, series, format, kind, title, number, windowTotal, qualityWindow, atto, percent, grouped as count, epochTime } from '../metrics.mjs'
+import { latest, series, format, kind, title, number, windowTotal, qualityWindow, atto, percent, grouped as count, plural, epochTime } from '../metrics.mjs'
 import * as quarter from '../solstice.mjs'
 import { chart } from '../charts.mjs'
 
@@ -134,13 +134,14 @@ const contents = [...sections.flatMap((section) => [[section.id, section.title],
 
     {section.id === solsticeAfter && <section class="board" id="solstice" aria-labelledby="solstice-title">
       <h2 id="solstice-title">Solstice</h2>
-      <p class="meta board-note">Quarterly payment volume as observed onchain; provisional until bound. Amounts are exact atto values rounded for display. <a href="/datasets/service_quarters">Definitions &amp; source</a>.</p>
+      <p class="meta board-note">Quarterly payment volume as observed onchain; provisional until bound. Calculated volume sums recomputed volume over orchestrators admitted at the quarter end and is unknown if any value is missing. Amounts are exact atto values rounded for display. <a href="/datasets/service_quarters">Definitions &amp; source</a>.</p>
       {quarters.length ? <div class="table-scroll" tabindex="0" role="region" aria-label="Solstice quarters"><table class="solstice">
-        <thead><tr><th scope="col">Quarter</th><th scope="col">Phase</th><th scope="col">Observed through</th><th scope="col" class="numeric">Bound volume</th><th scope="col">Gate</th><th scope="col">Shares</th></tr></thead>
+        <thead><tr><th scope="col">Quarter</th><th scope="col">Phase</th><th scope="col">Observed through</th><th scope="col" class="numeric">Calculated volume</th><th scope="col" class="numeric">Bound volume</th><th scope="col">Gate</th><th scope="col">Shares</th></tr></thead>
         <tbody>{quarters.map((q) => <tr id={`solstice-q${q.quarter}`}>
           <th scope="row">Q{q.quarter} <span class="mono meta">{q.start_block}–{q.end_block}</span></th>
           <td>{quarter.phase(q)}</td>
           <td class="mono">{q.as_of_block == null ? 'Unknown' : <Fragment>block {q.as_of_block}<span class="meta block-time">{epochTime(q.as_of_block) ?? 'unknown time'} UTC</span></Fragment>}</td>
+          <td class="numeric">{usd(q.calculated_volume_atto_usd)}{q.orchestrators != null && <span class="meta block-time">{plural(Number(q.orchestrators), 'orchestrator')} · {q.is_volume_complete ? 'complete' : 'partial coverage'}</span>}</td>
           <td class="numeric">{q.is_bound ? usd(q.bound_volume_atto_usd) : <span class="null">Not bound</span>}</td>
           <td>{gate(q)}</td>
           <td>{q.shares_submitted_at == null ? <span class="null">No event (all-zero submissions emit none)</span> : `${usd(q.shares_total_atto_usd)} · ${q.share_recipients} recipients`}</td>
