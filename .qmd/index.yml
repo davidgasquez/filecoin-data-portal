@@ -93,6 +93,15 @@ collections:
     update: "if [ -d filecoin-pay/.git ]; then GIT_LFS_SKIP_SMUDGE=1 git -C filecoin-pay pull --ff-only; else GIT_LFS_SKIP_SMUDGE=1 git clone --depth 1 --single-branch --no-tags https://github.com/FilOzone/filecoin-pay.git filecoin-pay; fi"
     context:
       "": Filecoin Onchain Cloud payment rails and settlement contracts, including Solidity sources, tests, specs, audits references, and deployment tooling for Filecoin Pay.
+  filecoin-pay-v2:
+    path: .qmd/external
+    pattern: "{filecoin-pay-v2/**/*.{md,sol,ts,js,py,sh,toml,yml,yaml,json},filecoin-pay-v2/**/Makefile}"
+    ignore:
+      - "filecoin-pay-v2/lib/**"
+      - "**/{package-lock.json,npm-shrinkwrap.json,pnpm-lock.yaml,bun.lock}"
+    update: "if [ -d filecoin-pay-v2/.git ]; then GIT_LFS_SKIP_SMUDGE=1 git -C filecoin-pay-v2 pull --ff-only; else GIT_LFS_SKIP_SMUDGE=1 git clone --depth 1 --single-branch --no-tags https://github.com/FilOzone/filecoin-pay-v2.git filecoin-pay-v2; fi"
+    context:
+      "": Filecoin Pay v2 permission layer, script execution, ERC-6909 balances, hash-derived rails, fee auction, test vectors, and clients. Check deployed contract status separately.
   synapse-sdk:
     path: .qmd/external
     pattern: "{synapse-sdk/**/*.{md,mdx,ts,tsx,js,mjs,astro,html,css,json,jsonc,webmanifest,toml,yml,yaml},synapse-sdk/**/Makefile,synapse-sdk/**/AGENTS.md,synapse-sdk/**/_headers}"
