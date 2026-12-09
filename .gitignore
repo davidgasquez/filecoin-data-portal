@@ -230,7 +230,7 @@ node_modules/
 .observablehq/
 
 # Cloudflare
-.wrangler/
+.cloudflare/
 
 # DuckDB
 *.duckdb

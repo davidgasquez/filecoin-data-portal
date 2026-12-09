@@ -2,15 +2,19 @@ name: Website
 
 # Builds and tests both static sites in web/ (portal in dist/, Onchain Cloud explorer in dist-foc/)
 # against one published snapshot. Deploys both:
-# - preview: push or dispatch on portal-migration -> isolated portal and explorer preview Workers (workers.dev)
-# - production: main AND vars.FDP_PRODUCTION_DEPLOY == 'true' -> apex and foc.filecoindataportal.xyz
-# Anything else only builds and tests.
+# - preview: workflow_dispatch with preview=true -> isolated portal and explorer preview Workers (workers.dev)
+# - production: main AND vars.FDP_PRODUCTION_DEPLOY == 'true' (when not preview) -> apex and foc.filecoindataportal.xyz
+# Pull requests and other runs build, test, and validate with --dry-run without secrets.
 # main builds only after a successful Pipeline (or dispatch), so site code never runs ahead of the snapshot.
 
 on:
-  workflow_dispatch: {}
-  push:
-    branches: [portal-migration]
+  workflow_dispatch:
+    inputs:
+      preview:
+        description: Deploy to isolated preview Workers instead of production
+        type: boolean
+        default: false
+  pull_request:
     paths:
       - "web/**"
       - ".github/workflows/website.yml"
@@ -31,8 +35,9 @@ jobs:
     permissions:
       contents: read
     env:
-      PREVIEW: ${{ github.event_name != 'workflow_run' && github.ref == 'refs/heads/portal-migration' }}
-      PRODUCTION: ${{ github.ref == 'refs/heads/main' && vars.FDP_PRODUCTION_DEPLOY == 'true' }}
+      CF_SEND_TELEMETRY: "false"
+      PREVIEW: ${{ github.event_name == 'workflow_dispatch' && inputs.preview == true }}
+      PRODUCTION: ${{ github.ref == 'refs/heads/main' && vars.FDP_PRODUCTION_DEPLOY == 'true' && !(github.event_name == 'workflow_dispatch' && inputs.preview == true) }}
     defaults:
       run:
         working-directory: web
@@ -72,7 +77,6 @@ jobs:
         run: |
           echo 'SITE_URL=https://filecoindataportal-preview.davidgasquez.workers.dev' >> "$GITHUB_ENV"
           echo 'FOC_URL=https://filecoindataportal-foc-preview.davidgasquez.workers.dev' >> "$GITHUB_ENV"
-          echo 'ARCHIVE_URL=https://filecoindataportal-old.davidgasquez.workers.dev' >> "$GITHUB_ENV"
 
       - name: Check and unit tests
         run: npm run check && npm test && npm run test:foc
@@ -82,6 +86,12 @@ jobs:
 
       - name: Static site tests
         run: npm run test:site
+
+      - name: Dry-run deploy
+        if: env.PREVIEW != 'true' && env.PRODUCTION != 'true'
+        env:
+          FDP_PRODUCTION_DEPLOY: "true"
+        run: FDP_SITE=foc npm run deploy:production -- --dry-run && npm run deploy:production -- --dry-run
 
       - name: Deploy preview
         if: env.PREVIEW == 'true'

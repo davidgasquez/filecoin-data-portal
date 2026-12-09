@@ -2,16 +2,18 @@
   "name": "ultrasoundstorage",
   "private": true,
   "type": "module",
-  "engines": { "node": ">=22.18" },
+  "engines": {
+    "node": ">=24"
+  },
   "scripts": {
     "build": "node build.mjs",
     "test": "node --test test.mjs",
-    "deploy": "wrangler deploy"
+    "deploy": "cf deploy ./dist"
   },
   "dependencies": {
     "@duckdb/node-api": "2.0.0-r.1"
   },
   "devDependencies": {
-    "wrangler": "4.154.0"
+    "cf": "^1.0.0"
   }
 }

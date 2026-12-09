@@ -20,7 +20,7 @@ Open `ultrasound/dist/index.html` directly. No local server is necessary.
 ## Deploy
 
 ```sh
-npm exec --prefix ultrasound -- wrangler login
+npm exec --prefix ultrasound -- cf auth login
 npm run deploy --prefix ultrasound
 ```
 
@@ -31,6 +31,6 @@ The assets-only Worker has its own custom domain, isolated from the main portal.
 - `template.html`: the original prototype, with data and no-JavaScript summary placeholders.
 - `extract.mjs` / `dealbot.sql`: read-only queries recovered from the prototype; daily inputs are filtered before querying.
 - `build.mjs`: columnar payload, validation, and HTML generation.
-- `wrangler.jsonc`: static hosting configuration.
+- `cloudflare.config.ts`: static hosting configuration.
 
 Edit this directory. Changes to the original sibling `ultra-sound-storage/` directory are not synced. The prototype embeds Inter and Roboto Mono fonts (SIL OFL).

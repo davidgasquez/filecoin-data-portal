@@ -98,6 +98,7 @@ jobs:
         env:
           # Override the pipeline's cache-purge token with the Workers token.
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_WORKERS_API_TOKEN }}
+          CF_SEND_TELEMETRY: "false"
         run: |
           npm ci
           npm test

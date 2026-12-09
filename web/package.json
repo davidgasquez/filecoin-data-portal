@@ -15,7 +15,7 @@
     "build": "astro build",
     "build:foc": "FDP_SITE=foc npm run build",
     "postbuild": "node scripts/postbuild.mjs",
-    "build:preview": "SITE_URL=https://filecoindataportal-preview.davidgasquez.workers.dev FOC_URL=https://filecoindataportal-foc-preview.davidgasquez.workers.dev ARCHIVE_URL=https://filecoindataportal-old.davidgasquez.workers.dev sh -c 'npm run build && npm run build:foc'",
+    "build:preview": "SITE_URL=https://filecoindataportal-preview.davidgasquez.workers.dev FOC_URL=https://filecoindataportal-foc-preview.davidgasquez.workers.dev sh -c 'npm run build && npm run build:foc'",
     "check": "astro check",
     "preview": "astro preview --host 127.0.0.1",
     "preview:foc": "FDP_SITE=foc astro preview --host 127.0.0.1 --ignore-lock",
@@ -29,12 +29,12 @@
   },
   "dependencies": {
     "@duckdb/node-api": "^2.0.0-r.1",
-    "astro": "^7.4.2"
+    "astro": "^7.4.14"
   },
   "devDependencies": {
     "@astrojs/check": "^0.9.12",
-    "@types/node": "^24.19.2",
-    "typescript": "^6.0.3",
-    "wrangler": "^4.154.0"
+    "@types/node": "^24.19.4",
+    "cf": "^1.0.0",
+    "typescript": "^6.0.3"
   }
 }

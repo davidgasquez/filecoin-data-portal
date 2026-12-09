@@ -8,7 +8,7 @@ import { spawnSync } from 'node:child_process'
 const PORTAL = { preview: 'https://filecoindataportal-preview.davidgasquez.workers.dev', production: 'https://filecoindataportal.xyz' }
 const FOC = { preview: 'https://filecoindataportal-foc-preview.davidgasquez.workers.dev', production: 'https://foc.filecoindataportal.xyz' }
 
-// Exercise the actual CLI gate with a harmless stub. No network or real Wrangler invocation.
+// Exercise the actual CLI gate with a harmless stub. No network or real cf invocation.
 // The explorer links the portal; the portal has no explorer link.
 function run(args, { site = 'portal', origin = PORTAL.preview, other = null, noindex = true, approved = '', built = site } = {}) {
   const root = mkdtempSync(join(tmpdir(), 'fdp-deploy-test-'))
@@ -19,7 +19,7 @@ function run(args, { site = 'portal', origin = PORTAL.preview, other = null, noi
     writeFileSync(join(root, out, 'index.html'), `<link rel="canonical" href="${origin}/">${other ? `<a href="${other}/">other</a>` : ''}`)
     writeFileSync(join(root, out, '_headers'), noindex ? '/*\n  X-Robots-Tag: noindex\n' : '/*\n')
     const log = join(root, 'invocation.json')
-    writeFileSync(join(root, 'bin/wrangler'), '#!/usr/bin/env node\nrequire("node:fs").writeFileSync(process.env.CALL_LOG, JSON.stringify(process.argv.slice(2)))\n', { mode: 0o700 })
+    writeFileSync(join(root, 'bin/cf'), '#!/usr/bin/env node\nrequire("node:fs").writeFileSync(process.env.CALL_LOG, JSON.stringify(process.argv.slice(2)))\n', { mode: 0o700 })
     const result = spawnSync(process.execPath, [join(root, 'scripts/deploy.mjs'), ...args], {
       encoding: 'utf8', env: { ...process.env, PATH: `${join(root, 'bin')}${delimiter}${process.env.PATH}`, CALL_LOG: log, FDP_PRODUCTION_DEPLOY: approved, FDP_SITE: site },
     })
@@ -35,14 +35,14 @@ test('CI deploys the explorer before updating the portal', () => {
 })
 
 test('default deploy and dry run select only the isolated preview', () => {
-  assert.deepEqual(run([]).invocation, ['deploy', '--env', ''])
-  assert.deepEqual(run(['preview', '--dry-run']).invocation, ['deploy', '--env', '', '--dry-run'])
+  assert.deepEqual(run([]).invocation, ['deploy', './dist', '--mode', 'preview'])
+  assert.deepEqual(run(['preview', '--dry-run']).invocation, ['deploy', './dist', '--mode', 'preview', '--dry-run'])
   assert.equal(run(['preview'], { origin: PORTAL.production }).invocation, null)
   assert.equal(run(['preview'], { noindex: false }).invocation, null)
 })
 
-test('target, config, asset and route overrides cannot bypass the deployment gate', () => {
-  for (const args of [['--env', 'production'], ['--name', 'filecoindataportal'], ['--config', 'other.json'], ['--assets', 'other'], ['--routes', 'filecoindataportal.xyz/*']]) {
+test('target, mode, directory and flag overrides cannot bypass the deployment gate', () => {
+  for (const args of [['--mode', 'production'], ['--worker', 'filecoindataportal'], ['--prebuilt'], ['./other'], ['--force']]) {
     const result = run(['preview', ...args])
     assert.equal(result.status, 1)
     assert.equal(result.invocation, null)
@@ -54,16 +54,16 @@ test('production requires explicit approval and an indexable production-origin b
   assert.equal(run(['production']).invocation, null)
   assert.equal(run(['production'], { approved: 'true' }).invocation, null)
   const production = { approved: 'true', origin: PORTAL.production, noindex: false }
-  assert.deepEqual(run(['production', '--dry-run'], production).invocation, ['deploy', '--env', 'production', '--dry-run'])
+  assert.deepEqual(run(['production', '--dry-run'], production).invocation, ['deploy', './dist', '--mode', 'production', '--dry-run'])
   assert.equal(run(['production'], { ...production, noindex: true }).invocation, null)
   assert.equal(run(['production'], { ...production, approved: '' }).invocation, null)
 })
 
-test('the explorer deploys only its own output, origin and Worker environments', () => {
+test('the explorer deploys only its own output, origin and Worker modes', () => {
   const preview = { site: 'foc', origin: FOC.preview, other: PORTAL.preview }
-  assert.deepEqual(run(['preview', '--dry-run'], preview).invocation, ['deploy', '--env', 'foc-preview', '--dry-run'])
+  assert.deepEqual(run(['preview', '--dry-run'], preview).invocation, ['deploy', './dist-foc', '--mode', 'foc-preview', '--dry-run'])
   const production = { site: 'foc', origin: FOC.production, other: PORTAL.production, noindex: false, approved: 'true' }
-  assert.deepEqual(run(['production', '--dry-run'], production).invocation, ['deploy', '--env', 'foc-production', '--dry-run'])
+  assert.deepEqual(run(['production', '--dry-run'], production).invocation, ['deploy', './dist-foc', '--mode', 'foc-production', '--dry-run'])
   assert.equal(run(['production'], { ...production, approved: '' }).invocation, null)
   // A portal build is not an explorer build, nor the reverse.
   assert.equal(run(['preview'], { ...preview, built: 'portal' }).invocation, null)

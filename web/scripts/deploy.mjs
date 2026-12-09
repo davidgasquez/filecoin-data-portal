@@ -1,7 +1,7 @@
 // Deploy an already-built target: FDP_SITE selects the portal (dist/, default) or the explorer (dist-foc/).
 // `preview` (default) targets that site's isolated workers.dev Worker. `production` targets its custom domain
 // and requires FDP_PRODUCTION_DEPLOY=true plus a production build.
-// Only --dry-run may pass through: --env/--name/--config could bypass the selected target.
+// Only --dry-run may pass through: --mode/--worker/--prebuilt could bypass the selected target.
 import { readFileSync } from 'node:fs'
 import { spawnSync } from 'node:child_process'
 import { EXPLORER, PORTAL, explorer, outDir } from '../src/site.mjs'
@@ -34,8 +34,8 @@ if (target === 'production' && process.env.FDP_PRODUCTION_DEPLOY !== 'true') fai
 if (origin !== own) fail(`${outDir} was built for ${origin}, not ${own}; rebuild ${target === 'preview' ? 'with npm run build:preview' : 'without SITE_URL/FOC_URL'}`)
 if (noindex !== (target === 'preview')) fail(`${outDir} ${noindex ? 'is' : 'is not'} noindex; rebuild for ${target}`)
 if (explorer && !home.includes(`href="${other}/`)) fail(`${outDir} does not link ${other}; rebuild with matching SITE_URL and FOC_URL`)
-args.unshift('--env', explorer ? `foc-${target}` : target === 'production' ? 'production' : '')
+const mode = explorer ? `foc-${target}` : target
 
 console.log(`deploy: ${explorer ? 'explorer' : 'portal'} ${target} from ${origin}`)
-const result = spawnSync('wrangler', ['deploy', ...args], { stdio: 'inherit' })
+const result = spawnSync('cf', ['deploy', `./${outDir}`, '--mode', mode, ...args], { stdio: 'inherit' })
 process.exit(result.status ?? 1)

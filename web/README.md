@@ -52,10 +52,9 @@ Static tests take `SITE_URL`, `FOC_URL` and `ARCHIVE_URL` matching the builds; `
 | --- | --- | --- |
 | Main preview (default) | `filecoindataportal-preview` | `https://filecoindataportal-preview.davidgasquez.workers.dev` |
 | Explorer preview (`FDP_SITE=foc`) | `filecoindataportal-foc-preview` | `https://filecoindataportal-foc-preview.davidgasquez.workers.dev` |
-| Archive preview | `filecoindataportal-old` | `https://filecoindataportal-old.davidgasquez.workers.dev` |
-| Production (approval required) | `filecoindataportal` | Existing apex custom domain and zone route |
+| Production (approval required) | `filecoindataportal` | `filecoindataportal.xyz` custom domain |
 | Explorer production (approval required) | `filecoindataportal-foc` | `foc.filecoindataportal.xyz` custom domain |
-| Archive domain (approval required) | `filecoindataportal-old` | `old.filecoindataportal.xyz` |
+| Archive (frozen) | `filecoindataportal-old` | `old.filecoindataportal.xyz` custom domain |
 
 Build and validate a preview from the public database:
 
@@ -64,7 +63,6 @@ curl -fL --retry 3 -o /tmp/fdp-public.duckdb https://data.filecoindataportal.xyz
 export FDP_DB=/tmp/fdp-public.duckdb
 export SITE_URL=https://filecoindataportal-preview.davidgasquez.workers.dev
 export FOC_URL=https://filecoindataportal-foc-preview.davidgasquez.workers.dev
-export ARCHIVE_URL=https://filecoindataportal-old.davidgasquez.workers.dev
 npm run check && npm test && npm run test:foc
 npm run build && npm run build:foc && npm run test:site
 FDP_SITE=foc npm run deploy -- --dry-run && npm run deploy -- --dry-run
@@ -79,7 +77,7 @@ The post-build step, per target, regenerates headers and robots rules (removing 
 
 Deploy the explorer before the portal in both stages, so a failed explorer deployment leaves the portal unchanged. Bare `npm run deploy` targets only the portal preview; `FDP_SITE=foc` deploys `dist-foc/` to the explorer Workers instead. The deploy wrapper rejects target/config/route overrides; only `--dry-run` passes through. It requires the build's canonical origin and indexing to match the target stage; the explorer must also link the portal of that stage. Production requires an explicit `deploy:production`, `FDP_PRODUCTION_DEPLOY=true`, and an indexable production-origin build. These are accident guards, not replacements for approval or Cloudflare permissions.
 
-`.github/workflows/website.yml` downloads one snapshot, records its checksum, checks/builds/tests both targets from it, and deploys both previews only from `portal-migration`. Main pushes and successful main Pipeline runs can deploy production only when repository variable `FDP_PRODUCTION_DEPLOY` is `true`. Archive-only changes do not trigger it; the archive is never rebuilt daily.
+`.github/workflows/website.yml` downloads one snapshot, records its checksum, checks/builds/tests both targets from it, and dry-runs deploys on pull requests without secrets. Manual `workflow_dispatch` with `preview=true` deploys both isolated previews. Successful `main` Pipeline runs (and default `main` dispatches) deploy production only when repository variable `FDP_PRODUCTION_DEPLOY` is `true`. The archive stays frozen and is never rebuilt daily.
 
 ### Published snapshot contract
 
