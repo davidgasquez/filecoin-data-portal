@@ -5,13 +5,13 @@ readme = "README.md"
 authors = [{ name = "David Gasquez", email = "davidgasquez@gmail.com" }]
 requires-python = ">=3.14"
 dependencies = [
-    "duckdb>=2.0.0",
+    "duckdb>=2.0.1",
     "eth-utils>=6.0.0",
     "google-auth>=2.62.0",
     "google-cloud-bigquery>=3.46.2",
     "google-cloud-bigquery-storage>=2.43.0",
     "httpx>=0.28.1",
-    "polars>=2.1.0",
+    "polars>=2.2.0",
     "pyarrow>=26.0.0",
     "pyoso>=0.10.0",
     "pytz>=2026.5",
@@ -31,7 +31,7 @@ module-root = ""
 
 [dependency-groups]
 dev = [
-    "duckdb-cli>=2.0.0",
+    "duckdb-cli>=2.0.1",
     "prek>=0.5.7",
     "ruff>=0.17.3",
     "ty>=0.0.93",

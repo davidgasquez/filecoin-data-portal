@@ -28,7 +28,7 @@
     "deploy:production": "node scripts/deploy.mjs production"
   },
   "dependencies": {
-    "@duckdb/node-api": "^2.0.0-r.1",
+    "@duckdb/node-api": "^2.0.1-r.1",
     "astro": "^7.4.14"
   },
   "devDependencies": {

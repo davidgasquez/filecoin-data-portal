@@ -33,4 +33,4 @@ The assets-only Worker has its own custom domain, isolated from the main portal.
 - `build.mjs`: columnar payload, validation, and HTML generation.
 - `cloudflare.config.ts`: static hosting configuration.
 
-Edit this directory. Changes to the original sibling `ultra-sound-storage/` directory are not synced. The prototype embeds Inter and Roboto Mono fonts (SIL OFL).
+The prototype embeds Inter and Roboto Mono fonts (SIL OFL).

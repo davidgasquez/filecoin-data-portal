@@ -9,7 +9,7 @@ export default defineConfig({
   outDir,
   trailingSlash: 'never',
   devToolbar: { enabled: false },
-  server: { port: explorer ? 4323 : 4322, allowedHosts: ['helix.shad-hamal.ts.net'] },
+  server: { port: explorer ? 4323 : 4322 },
   build: { format: 'directory' },
   // Separate dependency caches, so both development servers can run at once.
   vite: { cacheDir: explorer ? 'node_modules/.vite-foc' : 'node_modules/.vite' },
