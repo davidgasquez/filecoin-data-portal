@@ -33,14 +33,12 @@ jobs:
           enable-cache: false
 
       - name: Refresh sources
-        env:
-          FDP_SOURCE: ""
         run: uv run fdp refresh raw
 
       - name: Build
         env:
           FDP_SOURCE: ""
-        run: uv run fdp build
+        run: uv run fdp build model main
 
       - name: Export public DuckDB
         run: uv run fdp export
@@ -76,8 +74,8 @@ jobs:
       - name: Report dev snapshot failure
         if: steps.dev_snapshot.outcome == 'failure'
         run: |
-          echo "::warning::dev/latest.duckdb was not uploaded; fdp build and fdp pull copy from the previous snapshot."
-          echo "⚠️ dev/latest.duckdb was not uploaded. Local builds copy from the previous snapshot; the public datasets are unaffected." >> "$GITHUB_STEP_SUMMARY"
+          echo "::warning::dev/latest.duckdb was not uploaded; the next run resumes and fdp build and fdp pull copy from the previous snapshot."
+          echo "⚠️ dev/latest.duckdb was not uploaded. The next run resumes and local builds copy from the previous snapshot; the public datasets are unaffected." >> "$GITHUB_STEP_SUMMARY"
 
       # Keep this POC non-blocking: Website is triggered by Pipeline success.
       - name: Setup Node.js for ultrasoundstorage

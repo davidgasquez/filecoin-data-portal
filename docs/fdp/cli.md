@@ -66,7 +66,7 @@ A table without an asset file is an `orphan`: shown, never dropped, and an asset
 
 ## Published build
 
-`https://data.filecoindataportal.xyz/dev/latest.duckdb` is the working database of the daily pipeline (`raw`, `model`, `main` and `_fdp.builds`), rebuilt from scratch and overwritten every day: a development snapshot with no stability guarantees. The public contract stays the `main`-only `https://data.filecoindataportal.xyz/fdp.duckdb` and the Parquet files.
+`https://data.filecoindataportal.xyz/dev/latest.duckdb` is the working database of the daily pipeline (`raw`, `model`, `main` and `_fdp.builds`), overwritten every day. Each run resumes the sources that read their own table from the previous snapshot, loads them from scratch when it cannot be read, and builds everything else anew: a development snapshot with no stability guarantees. The public contract stays the `main`-only `https://data.filecoindataportal.xyz/fdp.duckdb` and the Parquet files.
 
 A local database copies from one snapshot at a time. Once the published build has changed, copying a table from it (a missing input, or `fdp pull SELECTOR`) fails with one line that ends in `fdp pull (replaces every local table with the published one)`.
 
