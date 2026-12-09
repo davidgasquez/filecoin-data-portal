@@ -1,6 +1,6 @@
 # Web
 
-Two static Astro sites from one project: the portal and the Filecoin Onchain Cloud explorer. Build-time DuckDB, SVG charts, vanilla CSS, and small progressive-enhancement scripts. No browser database, runtime API, UI framework, or shared package with the independent [previous site](old/README.md).
+Two static Astro sites from one project: the portal and the Filecoin Onchain Cloud explorer. Build-time DuckDB, SVG charts, vanilla CSS, and small progressive-enhancement scripts. No browser database, runtime API, or UI framework.
 
 **Release boundary:** manual production deployments require explicit approval and the guarded commands below. Data publishing is a separate lifecycle; website builds only consume the published snapshot. The archive stays frozen and is never rebuilt by daily CI.
 
@@ -91,7 +91,7 @@ Production builds require every stored metric source column, including `pdp_regi
 
 Before merging schema-dependent website changes, ensure a fresh public snapshot passes the production build. A disabled deploy gate does not skip schema validation.
 
-1. Validate a fresh public snapshot and the complete production-origin build, including browser/header/404/deeplink checks. Keep the archive snapshot identified in `old/README.md` frozen.
+1. Validate a fresh public snapshot and the complete production-origin build, including browser/header/404/deeplink checks. Keep the hosted archive snapshot frozen.
 2. Record the then-current production Worker version and retain candidate artifacts. The daily job may have changed the version since preflight.
 3. For the initial migration, publish the archive domain first and verify noindex, frozen dates in its agent resources, downloads and the current-site footer link. Leave it untouched on subsequent daily releases. Do not add a notice banner.
 4. Deploy the explorer, then the existing apex Worker without moving its bindings. Smoke-test, then enable normal production CI only after success.
