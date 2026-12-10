@@ -6,7 +6,7 @@
 
 # asset.column = data_set_id | Data set identifier.
 # asset.column = provider_id | Service provider registry identifier.
-# asset.column = owner | Client address that pays for the data set.
+# asset.column = payer | Client address that pays for the data set.
 # asset.column = source | Source metadata value, if any.
 # asset.column = metadata | Current data set metadata as JSON, if any.
 # asset.column = with_cdn | Whether CDN is currently enabled.
@@ -38,7 +38,7 @@ URL = "https://api.filecoin.io/mainnet"
 COLUMNS = {
     "dataSetId": ("data_set_id", pl.Int64),
     "providerId": ("provider_id", pl.Int64),
-    "owner": ("owner", pl.String),
+    "payer": ("payer", pl.String),
     "source": ("source", pl.String),
     "metadata": ("metadata", pl.String),
     "withCdn": ("with_cdn", pl.Boolean),
@@ -74,7 +74,7 @@ def data_sets() -> pl.DataFrame:
         .DataFrame(rows, infer_schema_length=None)
         .select(pl.col(k).cast(t).alias(name) for k, (name, t) in COLUMNS.items())
         .with_columns(
-            pl.col("owner").str.to_lowercase(),
+            pl.col("payer").str.to_lowercase(),
             indexed_block=pl.lit(
                 status["data"]["indexers"][0]["latest"]["blockNumber"], pl.Int64
             ),
