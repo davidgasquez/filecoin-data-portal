@@ -56,7 +56,7 @@ COLUMNS = {
     "commissionRateBps": ("commission_rate_bps", pl.Int64),
     "paymentRate": ("payment_rate", AMOUNT),
     "lockupPeriod": ("lockup_period", pl.Int64),
-    "lockupFixed": ("lockup_fixed", AMOUNT),
+    "fixedLockup": ("lockup_fixed", AMOUNT),
     "endEpoch": ("end_epoch", pl.Int64),
     "terminatedBy": ("terminated_by", pl.String),
     "settledUpTo": ("settled_up_to", pl.Int64),
