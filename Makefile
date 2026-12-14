@@ -4,6 +4,7 @@ check:
 	bin/ty check fdp assets
 	bin/fdp check
 
+qmd: export DRI_PRIME ?= 1!
 qmd:
 	qmd update
-	qmd embed --chunk-strategy auto
+	qmd embed --chunk-strategy auto --timeout 0
