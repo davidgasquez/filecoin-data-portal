@@ -2,7 +2,7 @@
 
 -- asset.depends = model.network_daily_fevm_checkpoints
 -- asset.depends = model.pay_rail_rate_intervals
--- asset.depends = model.foc_data_sets
+-- asset.depends = model.pay_rails
 -- asset.depends = model.foc_daily_data_set_storage
 -- asset.depends = raw.riba_eth_logs
 -- asset.depends = raw.riba_eth_logs_decoded
@@ -30,14 +30,13 @@
 
 with billing_intervals as (
     select
-        data_sets.data_set_id,
-        data_sets.owner as payer,
+        rails.data_set_id,
+        rails.payer,
         intervals.start_ordinal,
         intervals.end_ordinal
-    from model.foc_data_sets as data_sets
-    join model.pay_rail_rate_intervals as intervals
-        on data_sets.pdp_rail_id = intervals.rail_id
-    where intervals.rate_wei_per_epoch > 0
+    from model.pay_rails as rails
+    join model.pay_rail_rate_intervals as intervals using (rail_id)
+    where rails.service_role = 'pdp' and intervals.rate_wei_per_epoch > 0
 ),
 data_set_first_billing as (
     select

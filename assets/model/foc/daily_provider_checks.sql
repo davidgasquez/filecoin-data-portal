@@ -131,7 +131,11 @@ proving_events as (
     where (
         logs.contract_name = 'pdp_verifier'
         and logs.event_name in ('NextProvingPeriod', 'PossessionProven', 'DataSetDeleted')
-    ) or (logs.contract_name = 'filecoin_warm_storage_service' and logs.event_name = 'FaultRecord')
+    ) or (
+        logs.contract_name = 'filecoin_warm_storage_service'
+        and logs.event_name = 'FaultRecord'
+        and logs.address = data_sets.service_address
+    )
 ),
 proving_sequenced as (
     select

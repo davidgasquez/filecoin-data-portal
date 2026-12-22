@@ -4,12 +4,13 @@
 -- asset.depends = model.foc_daily_data_set_storage
 
 -- asset.column = data_set_id | FWSS data set identifier.
+-- asset.column = service_address | Warm storage service contract address.
 -- asset.column = owner | Client address that pays for the data set.
 -- asset.column = provider_id | Service provider registry identifier.
 -- asset.column = provider_address | Service provider address.
--- asset.column = payee | Payee address.
--- asset.column = pdp_rail_id | Filecoin Pay PDP rail identifier.
--- asset.column = cache_miss_rail_id | Filecoin Pay cache-miss rail identifier, if any.
+-- asset.column = payee | Payee address at data set creation.
+-- asset.column = pdp_rail_id | Initial PDP rail. Use rails.data_set_id for later rails.
+-- asset.column = cache_miss_rail_id | Initial cache-miss rail, if any.
 -- asset.column = cdn_rail_id | Filecoin Pay CDN rail identifier, if any.
 -- asset.column = has_cdn | Whether CDN payment rails were configured.
 -- asset.column = created_block | Creation block number.
@@ -33,6 +34,7 @@
 
 select
     data_set_id,
+    service_address,
     owner,
     provider_id,
     provider_address,

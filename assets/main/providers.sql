@@ -39,7 +39,7 @@
 -- asset.column = product_updated_block | Latest PDP product lifecycle block.
 -- asset.column = product_updated_transaction_hash | Latest PDP product lifecycle transaction hash.
 -- asset.column = product_updated_at | UTC latest PDP product lifecycle timestamp.
--- asset.column = is_fwss_approved | Whether the latest FWSS approval event is approved.
+-- asset.column = is_fwss_approved | Whether the default FWSS deployment currently approves this provider.
 -- asset.column = fwss_first_approved_block | First FWSS approval block, if any.
 -- asset.column = fwss_first_approved_at | UTC first FWSS approval timestamp, if any.
 -- asset.column = fwss_last_approval_block | Latest FWSS approval block, if any.
