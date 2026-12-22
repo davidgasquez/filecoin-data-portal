@@ -12,11 +12,13 @@
 -- asset.column = transaction_hash | Event transaction hash.
 -- asset.column = event_name | Payment event name.
 -- asset.column = rail_id | Filecoin Pay rail identifier.
+-- asset.column = data_set_id | Warm storage data set paid by the rail, if any.
 -- asset.column = payer | Payer address.
+-- asset.column = payer_name | Known organization paying from this wallet, if identified.
 -- asset.column = payee | Payee address.
 -- asset.column = operator | Operator address.
 -- asset.column = service | Rail service classification.
--- asset.column = service_role | FWSS rail role (pdp, cdn, cache_miss), if any.
+-- asset.column = service_role | Warm storage rail role (pdp, cdn, cache_miss), if any.
 -- asset.column = porep_market_version | PoRep Market release line (v1 or v2) for FCSS rails, if any.
 -- asset.column = service_fee_recipient | Service fee recipient address.
 -- asset.column = token | ERC20 token address.
@@ -49,7 +51,9 @@ with payment_events as (
         events.transaction_hash,
         events.event_name,
         rails.rail_id,
+        rails.data_set_id,
         rails.payer,
+        rails.payer_name,
         rails.payee,
         rails.operator,
         rails.service,
@@ -91,7 +95,9 @@ select
     transaction_hash,
     event_name,
     rail_id,
+    data_set_id,
     payer,
+    payer_name,
     payee,
     operator,
     service,

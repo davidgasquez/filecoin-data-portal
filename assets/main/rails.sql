@@ -6,6 +6,7 @@
 
 -- asset.column = rail_id | Filecoin Pay rail identifier.
 -- asset.column = payer | Payer address.
+-- asset.column = payer_name | Known organization paying from this wallet, if identified.
 -- asset.column = payee | Payee address.
 -- asset.column = token | ERC20 token address.
 -- asset.column = token_symbol | ERC20 token symbol.
@@ -13,7 +14,7 @@
 -- asset.column = is_stablecoin | Whether the rail token is a tagged stablecoin.
 -- asset.column = operator | Operator address.
 -- asset.column = service | Service classification.
--- asset.column = service_role | FWSS rail role (pdp, cdn, cache_miss) from data set creation, if any.
+-- asset.column = service_role | Warm storage rail role (pdp, cdn, cache_miss) from onchain data set events, if any.
 -- asset.column = porep_market_version | PoRep Market release line (v1 or v2) for FCSS rails, if any.
 -- asset.column = validator | Validator address.
 -- asset.column = service_fee_recipient | Service fee recipient address.
@@ -50,6 +51,7 @@
 select
     rail_id,
     payer,
+    payer_name,
     payee,
     token,
     token_symbol,

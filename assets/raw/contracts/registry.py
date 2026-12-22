@@ -18,6 +18,8 @@
 # asset.column = source_version | Upstream version or commit, if any.
 # asset.column = fetched_at | Timestamp when this registry snapshot was fetched.
 
+# asset.unique = contract_name, address
+
 import datetime as dt
 import json
 from dataclasses import dataclass
@@ -137,6 +139,20 @@ BLOCKSCOUT_PROXY_CONTRACTS = [
     ),
 ]
 
+STORACHA_FWSS_ADDRESS = "0x56e53c5e7f27504b810494cc3b88b2aa0645a839"
+ADDITIONAL_FWSS_PROXIES = [
+    {
+        "address": "0xe1ee0a4c050db89882feabffd421085084bbde4e",
+        "source_name": "fil-forge/infra-central",
+        "address_source_url": "https://github.com/fil-forge/infra-central/blob/a0e61f6078f66e3f0d80d534cb447bdf05315c82/docs/prod-mainnet.md",
+    },
+    {
+        "address": STORACHA_FWSS_ADDRESS,
+        "source_name": "filecoin.blockscout.com",
+        "address_source_url": f"{BLOCKSCOUT_BASE_URL}/address/{STORACHA_FWSS_ADDRESS}",
+    },
+]
+
 
 def normalize_address(address: str) -> str:
     normalized = address.strip().lower()
@@ -241,6 +257,21 @@ def resolve_github_rows(client: httpx.Client, fetched_at: dt.datetime) -> list[d
                 "source_version": source_version,
                 "fetched_at": fetched_at,
             })
+    fwss = next(row for row in rows if row["deployment_key"] == "FWSS_PROXY_ADDRESS")
+    registered = {
+        row["address"] for row in rows if row["contract_name"] == fwss["contract_name"]
+    }
+    for proxy in ADDITIONAL_FWSS_PROXIES:
+        address = normalize_address(proxy["address"])
+        if address not in registered:
+            rows.append({
+                **fwss,
+                **proxy,
+                "address": address,
+                "deployment_key": None,
+                "source_kind": "github_abi_proxy",
+            })
+            registered.add(address)
     return rows
 
 

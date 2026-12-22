@@ -42,7 +42,7 @@
 -- asset.column = product_updated_block | Latest PDP product lifecycle block.
 -- asset.column = product_updated_transaction_hash | Latest PDP product lifecycle transaction hash.
 -- asset.column = product_updated_at | UTC latest PDP product lifecycle timestamp.
--- asset.column = is_fwss_approved | Whether the latest FWSS approval event is approved.
+-- asset.column = is_fwss_approved | Whether the default FWSS deployment currently approves this provider.
 -- asset.column = fwss_first_approved_block | First FWSS approval block, if any.
 -- asset.column = fwss_first_approved_at | UTC first FWSS approval timestamp, if any.
 -- asset.column = fwss_last_approval_block | Latest FWSS approval block, if any.
@@ -59,7 +59,9 @@
 -- asset.unique = provider_type, registry_address, provider_id
 
 with params as (
-    select 1598306400 as genesis_timestamp
+    select
+        1598306400 as genesis_timestamp,
+        '0x8408502033c418e1bbc97ce9ac48e5528f371a9f' as fwss_proxy
 ),
 registrations as (
     select
@@ -207,52 +209,18 @@ provider_capabilities as (
     from latest_pdp_capabilities
     group by 1
 ),
-fwss_approval_events as (
+fwss_approvals as (
     select
-        cast(json_extract_string(args, '$.providerId') as bigint) as provider_id,
-        event_name,
-        block_number,
-        log_index,
-        transaction_hash,
-        to_timestamp(block_number * 30 + (select genesis_timestamp from params)) as event_at,
-        row_number() over (
-            partition by cast(json_extract_string(args, '$.providerId') as bigint)
-            order by block_number desc, log_index desc
-        ) as latest_row_num
+        (args ->> 'providerId')::bigint as provider_id,
+        min(block_number) filter (where event_name = 'ProviderApproved') as first_approved_block,
+        max(block_number) as last_approval_block,
+        arg_max(transaction_hash, (block_number, log_index)) as last_approval_transaction_hash,
+        arg_max(event_name, (block_number, log_index)) = 'ProviderApproved' as is_approved
     from raw.riba_eth_logs_decoded
     where contract_name = 'filecoin_warm_storage_service'
+      and address = (select fwss_proxy from params)
       and event_name in ('ProviderApproved', 'ProviderUnapproved')
-),
-fwss_latest_approval as (
-    select
-        provider_id,
-        event_name = 'ProviderApproved' as is_fwss_approved,
-        block_number as fwss_last_approval_block,
-        transaction_hash as fwss_last_approval_transaction_hash,
-        event_at as fwss_last_approval_at
-    from fwss_approval_events
-    where latest_row_num = 1
-),
-fwss_first_approval as (
-    select
-        provider_id,
-        block_number as fwss_first_approved_block,
-        event_at as fwss_first_approved_at
-    from (
-        select
-            cast(json_extract_string(args, '$.providerId') as bigint) as provider_id,
-            block_number,
-            log_index,
-            to_timestamp(block_number * 30 + (select genesis_timestamp from params)) as event_at,
-            row_number() over (
-                partition by cast(json_extract_string(args, '$.providerId') as bigint)
-                order by block_number, log_index
-            ) as row_num
-        from raw.riba_eth_logs_decoded
-        where contract_name = 'filecoin_warm_storage_service'
-          and event_name = 'ProviderApproved'
-    )
-    where row_num = 1
+    group by 1
 )
 select
     registered.provider_type,
@@ -298,12 +266,12 @@ select
     products.product_updated_block,
     products.product_updated_transaction_hash,
     products.product_updated_at,
-    coalesce(fwss_latest.is_fwss_approved, false) as is_fwss_approved,
-    fwss_first.fwss_first_approved_block,
-    fwss_first.fwss_first_approved_at,
-    fwss_latest.fwss_last_approval_block,
-    fwss_latest.fwss_last_approval_transaction_hash,
-    fwss_latest.fwss_last_approval_at,
+    coalesce(fwss.is_approved, false) as is_fwss_approved,
+    fwss.first_approved_block as fwss_first_approved_block,
+    to_timestamp(fwss.first_approved_block * 30 + (select genesis_timestamp from params)) as fwss_first_approved_at,
+    fwss.last_approval_block as fwss_last_approval_block,
+    fwss.last_approval_transaction_hash as fwss_last_approval_transaction_hash,
+    to_timestamp(fwss.last_approval_block * 30 + (select genesis_timestamp from params)) as fwss_last_approval_at,
     info.block_number as registry_snapshot_block,
     info.fetched_at as registry_fetched_at
 from registrations as registered
@@ -316,10 +284,8 @@ left join latest_pdp_product as products
     on registered.provider_id = products.provider_id
 left join provider_capabilities as capabilities
     on registered.provider_id = capabilities.provider_id
-left join fwss_latest_approval as fwss_latest
-    on registered.provider_id = fwss_latest.provider_id
-left join fwss_first_approval as fwss_first
-    on registered.provider_id = fwss_first.provider_id
+left join fwss_approvals as fwss
+    on registered.provider_id = fwss.provider_id
 where registered.provider_type = 'pdp'
 union all by name
 select provider_type, registry_address, market_version, provider_id, organization, registered_block, registered_transaction_hash, registered_at

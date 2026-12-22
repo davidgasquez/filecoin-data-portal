@@ -6,6 +6,7 @@
 
 -- asset.column = rail_id | Filecoin Pay rail identifier.
 -- asset.column = payer | Payer address.
+-- asset.column = payer_name | Known organization paying from this wallet, if identified.
 -- asset.column = payee | Payee address.
 -- asset.column = token | ERC20 token address.
 -- asset.column = token_symbol | ERC20 token symbol.
@@ -13,7 +14,7 @@
 -- asset.column = is_stablecoin | Whether the rail token is a tagged stablecoin.
 -- asset.column = operator | Operator address.
 -- asset.column = service | Service classification.
--- asset.column = service_role | FWSS rail role (pdp, cdn, cache_miss) from data set creation, if any.
+-- asset.column = service_role | Warm storage rail role (pdp, cdn, cache_miss) from onchain data set events, if any.
 -- asset.column = porep_market_version | PoRep Market release line (v1 or v2) for FCSS rails, if any.
 -- asset.column = validator | Validator address.
 -- asset.column = service_fee_recipient | Service fee recipient address.
@@ -46,12 +47,14 @@
 
 -- asset.not_null = rail_id
 -- asset.unique = rail_id
+-- asset.assert = service_role is null or data_set_id is not null
 
 with params as (
     select
         1598306400 as genesis_timestamp,
         '0x8408502033c418e1bbc97ce9ac48e5528f371a9f' as fwss_operator,
         '0x56e53c5e7f27504b810494cc3b88b2aa0645a839' as storacha_operator,
+        '0xe1ee0a4c050db89882feabffd421085084bbde4e' as forge_operator,
         '0x9d4f07b948e87941a4bf4ab335d7a7d854843d75' as fil_one_operator
 ),
 tokens as (
@@ -122,20 +125,21 @@ rail_terminated as (
       and event_name = 'RailTerminated'
 ),
 fwss_rail_roles as (
-    select distinct rail_id, role
+    select distinct operator, data_set_id, rail_id, role
     from (
         select
-            unnest([
-                cast(json_extract_string(args, '$.pdpRailId') as bigint),
-                nullif(cast(json_extract_string(args, '$.cdnRailId') as bigint), 0),
-                nullif(cast(json_extract_string(args, '$.cacheMissRailId') as bigint), 0)
-            ]) as rail_id,
-            unnest(['pdp', 'cdn', 'cache_miss']) as role
+            address as operator,
+            (args ->> 'dataSetId')::bigint as data_set_id,
+            unnest(json_extract_string(args, [
+                'pdpRailId', 'cdnRailId', 'cacheMissRailId',
+                'oldPdpRailId', 'newPdpRailId', 'oldCacheMissRailId', 'newCacheMissRailId'
+            ])::bigint[]) as rail_id,
+            unnest(['pdp', 'cdn', 'cache_miss', 'pdp', 'pdp', 'cache_miss', 'cache_miss']) as role
         from raw.riba_eth_logs_decoded
         where contract_name = 'filecoin_warm_storage_service'
-          and event_name = 'DataSetCreated'
+          and event_name in ('DataSetCreated', 'DataSetPayeeRetargeted')
     )
-    where rail_id is not null
+    where rail_id > 0
 ),
 porep_rails as (
     select rail_id, min(market_version) as market_version
@@ -146,6 +150,11 @@ porep_rails as (
 select
     created.rail_id,
     created.payer,
+    case created.payer
+        when '0x5b27dbc6efefbb5ba8106fb19433048d60d6878f' then 'FIL One'
+        when '0x34f143468caf0961f0b700ab3a07b20963166719' then 'FIL One'
+        when '0x3c1ae7a70a2b51458fcb7927fd77aae408a1b857' then 'Storacha'
+    end as payer_name,
     created.payee,
     created.token,
     tokens.token_symbol,
@@ -155,11 +164,12 @@ select
     case
         when porep.rail_id is not null then 'FCSS'
         when created.operator = (select storacha_operator from params) then 'Storacha'
+        when created.operator = (select forge_operator from params) then 'Forge'
         when created.operator = (select fil_one_operator from params) then 'FIL One Storage'
         when created.operator = (select fwss_operator from params) then 'FWSS'
         else 'Other'
     end as service,
-    if(created.operator = (select fwss_operator from params), roles.role, null) as service_role,
+    roles.role as service_role,
     porep.market_version as porep_market_version,
     created.validator,
     created.service_fee_recipient,
@@ -178,7 +188,7 @@ select
     terminated.terminated_at,
     terminated.terminated_end_at,
     terminated.terminated_block is not null as is_terminated,
-    api.data_set_id,
+    coalesce(roles.data_set_id, api.data_set_id) as data_set_id,
     api.state,
     api.payment_rate,
     api.lockup_period,
@@ -200,6 +210,7 @@ left join raw.filecoin_api_rails as api
     on created.rail_id = api.rail_id
 left join fwss_rail_roles as roles
     on created.rail_id = roles.rail_id
+   and created.operator = roles.operator
 left join porep_rails as porep
     on created.rail_id = porep.rail_id
 where created.row_num = 1
