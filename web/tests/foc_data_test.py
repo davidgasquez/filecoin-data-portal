@@ -123,12 +123,12 @@ class ExportTests(unittest.TestCase):
         # These are the typed histories on the public entities, not chain-event fixtures.
         con.execute("""create table rails(
             rail_id bigint, payer varchar, token varchar, token_symbol varchar, token_decimals int,
-            rate_history struct(date date, rate decimal(38,0))[])""")
+            service_role varchar, data_set_id bigint, rate_history struct(date date, rate decimal(38,0))[])""")
         con.execute("""insert into rails values
-            (1,'p','usdc','USDC',6,[{date:'2026-01-01',rate:0},{date:'2026-01-02',rate:1000},{date:'2026-01-04',rate:0}]),
-            (2,'p','0x0000000000000000000000000000000000000000',null,null,[{date:'2026-01-02',rate:7}]),
-            (3,'p','usdc','USDC',6,[{date:'2026-01-02',rate:5}]),
-            (4,'q','usdc','USDC',6,[{date:'2026-01-01',rate:0}])""")
+            (1,'p','usdc','USDC',6,'pdp',70,[{date:'2026-01-01',rate:0},{date:'2026-01-02',rate:1000},{date:'2026-01-04',rate:0}]),
+            (2,'p','0x0000000000000000000000000000000000000000',null,null,'cdn',70,[{date:'2026-01-01',rate:7}]),
+            (3,'p','usdc','USDC',6,'pdp',70,[{date:'2026-01-03',rate:5}]),
+            (4,'q','usdc','USDC',6,null,null,[{date:'2026-01-01',rate:0}])""")
         con.execute("""create table data_sets(data_set_id bigint, storage_provider_attribution_safe boolean,
             storage_history struct(date date, pieces bigint, bytes bigint, added bigint, removed bigint)[])""")
         con.execute(f"""insert into data_sets values (70, {not handoffs},
@@ -188,7 +188,12 @@ class ExportTests(unittest.TestCase):
         fil, usdc = one("select j from payer_rates where payer = 'p'")
         self.assertEqual(
             (fil["symbol"], fil["decimals"], fil["d"], fil["v"]),
-            ("FIL", 18, ["2026-01-02", "2026-01-03", "2026-01-04"], ["7", "7", "7"]),
+            (
+                "FIL",
+                18,
+                ["2026-01-01", "2026-01-02", "2026-01-03", "2026-01-04"],
+                ["7", "7", "7", "7"],
+            ),
         )
         self.assertEqual(
             (usdc["symbol"], usdc["decimals"], usdc["d"], usdc["v"]),
@@ -196,16 +201,16 @@ class ExportTests(unittest.TestCase):
                 "USDC",
                 6,
                 ["2026-01-02", "2026-01-03", "2026-01-04"],
-                ["1005", "1005", "5"],
+                ["1000", "1005", "5"],
             ),
         )
         self.assertEqual(
             one("select j from owner_billing where k = 'p'"),
-            {"d": ["2026-01-02", "2026-01-03"], "v": [1, 1]},
+            {"d": ["2026-01-02", "2026-01-03", "2026-01-04"], "v": [1, 1, 1]},
         )
         self.assertEqual(
             one("select j from provider_clients where k = 9"),
-            {"d": ["2026-01-02", "2026-01-03"], "v": [1, 1]},
+            {"d": ["2026-01-02", "2026-01-03", "2026-01-04"], "v": [1, 1, 1]},
         )
         con.close()
 

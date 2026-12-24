@@ -286,7 +286,7 @@ export function dataset(x: Row): Page {
         { label: 'Payments', num: true, html: (r) => count(r.events) },
       ],
     }), { sub: 'Filecoin Pay rails attached to this data set, in each rail’s token. Flow totals above are stablecoin only; payees can include CDN services.' })}
-    ${x.storage?.d?.length || x.rate?.d?.length ? section('Storage', grid([
+    ${x.storage?.d?.length || x.pdp_rates?.length ? section('Storage', grid([
       storedChart(x.storage, 'Raw PieceCID bytes of pieces not yet removed or deleted · headline is the latest day.'),
       countChart(x.storage, 'Stored pieces', 'stored_pieces', 'Pieces added and not yet removed at end of day.'),
       x.storage?.d?.length ? (() => {
@@ -295,7 +295,7 @@ export function dataset(x: Row): Page {
           negative: { points: pts.map(p => ({ date: p.date, value: removed.get(p.date) ?? null })), key: 'removed_bytes', label: 'Data removed' },
           note: 'Added above zero, PiecesRemoved below · headline is added / removed in total. Data set deletion shows only in stored data. Days without piece events are gaps.' })
       })() : '',
-      rateChart(x.rate, x.rate_token, 'Storage rate', { note: `PDP rail ${x.data_set?.pdp_rail_id ?? ''} per 30 days at end of day · headline is the latest day.` }),
+      ...(x.pdp_rates ?? []).map((r: Row) => rateChart(r.rate, r.token, `Storage rate · PDP rail #${r.id}`)),
     ]) || empty('No pieces recorded.'), { sub: 'End-of-day states at UTC FEVM checkpoints. Pieces end when removed or when the data set is deleted. Stored data is not billed data: billing ends with the rail.' }) : ''}
     ${paySection(x.daily, x.payments, { hide: ['payer', 'payee'] })}
     ${section('Details', kv([
