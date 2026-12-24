@@ -167,7 +167,8 @@ def model(con: duckdb.DuckDBPyConnection) -> None:
         case
             when is_deleted then 'deleted'
             when billing_terminated_at is not null
-                or (select state from r where r.id = pdp_rail_id) in ('terminated', 'finalized') then 'terminated'
+                or (select bool_and(state in ('terminated', 'finalized'))
+                    from r where r.data_set_id = data_sets.data_set_id and service_role = 'pdp') then 'terminated'
             when billing_started_at is not null then 'live'
             else 'pending'
         end as status
@@ -250,7 +251,8 @@ def daily_model(con: duckdb.DuckDBPyConnection) -> None:
         select rail_id, h.date, h.rate as rate from rails, unnest(rate_history) as history(h)
         where h.date <= (select max(date) from checkpoints)""")
     con.execute("""create table rail_days as
-        select c.date, r.rail_id, r.payer, r.token, h.rate
+        select c.date, r.rail_id, r.payer, r.token, h.rate,
+            case when r.service_role = 'pdp' then r.data_set_id end as pdp_data_set_id
         from checkpoints c cross join rails r
         asof join rail_rates h on r.rail_id = h.rail_id and c.date >= h.date
         where h.rate > 0""")
@@ -291,13 +293,13 @@ def entity_series(con: duckdb.DuckDBPyConnection) -> None:
     con.execute(
         f"""create table provider_clients as {
             counts('''select d.provider_id as k, date, count(distinct d.owner) as v
-        from rail_days join d on d.pdp_rail_id = rail_days.rail_id group by all''')
+        from rail_days join d on d.id = pdp_data_set_id group by all''')
         }"""
     )
     con.execute(
         f"""create table owner_billing as {
             counts('''select d.owner as k, date, count(distinct d.id) as v
-        from rail_days join d on d.pdp_rail_id = rail_days.rail_id group by all''')
+        from rail_days join d on d.id = pdp_data_set_id group by all''')
         }"""
     )
     con.execute("""create table payer_rates as select payer, to_json(list({token: token, symbol: symbol, decimals: decimals, d: d, v: v} order by token)) as j from (
@@ -595,8 +597,9 @@ def build(source: str, out: Path) -> None:
             rails: (select coalesce(to_json(list(x order by x.id)), '[]') from r2 x where x.data_set_id = d.id),
             daily: {daily("rail_id in (select id from r where data_set_id = d.id)")},
             storage: (select j from ds_storage where k = d.id),
-            rate: (select j from rate_json where k = d.pdp_rail_id),
-            rate_token: (select to_json(t) from tokens t join r on r.token = t.token where r.id = d.pdp_rail_id),
+            pdp_rates: (select to_json(list({{id: r.id, rate: j, token: t}} order by r.id))
+                from r join rate_json on k = r.id join tokens t using (token)
+                where r.data_set_id = d.id and r.service_role = 'pdp'),
             payments: {latest("rail_id in (select id from r where data_set_id = d.id)", 20)}
         }}) from d""",
     )
